@@ -1,0 +1,2458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Virtual Teacher in VR — Solar System Classroom</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#040912; --panel:#081827; --panel2:#0e2235; --line:#22465d;
+    --text:#eaf7ff; --muted:#9fb9c9; --accent:#43c9d6; --good:#63d69a;
+    --warn:#ffd36b; --danger:#8e4b56;
+    --s1:8px; --s2:16px; --s3:24px;
+    --fs-body:16px; --fs-secondary:14px; --fs-title:20px;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+            font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+            font-size:var(--fs-body)}
+  [hidden]{display:none!important}
+  #app{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,30%,460px);
+       height:100vh;overflow:hidden}
+  #sceneHost{position:relative;width:100%;height:100%;overflow:hidden;background:#040b16;min-width:0}
+  #sceneHost a-scene,#sceneHost canvas{display:block;width:100%!important;height:100%!important}
+
+  #sidebar{
+    width:clamp(380px,30%,460px);height:100vh;overflow:hidden;box-sizing:border-box;
+    background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;scrollbar-color:#2d5f78 var(--panel);
+  }
+  #sideHeader{position:sticky;top:0;z-index:3;background:var(--panel2);
+              border-bottom:1px solid var(--line);border-radius:0;
+              padding:var(--s2);display:flex;flex-direction:column;gap:var(--s1)}
+  #sideHeader h1{font-size:var(--fs-title);line-height:1.25;margin:0;letter-spacing:.01em}
+  #sideHeader p,#sideHeader label,#sidebar p,#sidebar label,#sidebar small{color:var(--muted)}
+  .side-card,.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+                   padding:var(--s2);box-shadow:0 8px 24px hsla(0, 0%, 0%, 0.28)}
+  .muted{color:var(--muted)}
+  .tiny{font-size:var(--fs-secondary);line-height:1.35}
+  .row{display:flex;gap:var(--s1);align-items:center;flex-wrap:wrap}
+  .row>*{min-width:0}
+  #sidebar button,.tab-btn{
+    border:1px solid transparent;border-radius:8px;background:#155f76;color:#fff;
+    font:inherit;font-size:var(--fs-secondary);font-weight:600;
+    padding:var(--s1) 12px;cursor:pointer;
+  }
+  #sidebar button:hover,.tab-btn:hover{filter:brightness(1.12)}
+  #sidebar button:disabled{opacity:.45;cursor:not-allowed}
+  #sidebar button.btn-primary{background:var(--accent);color:#04202a;border-color:var(--accent)}
+  #sidebar button.btn-secondary,.tab-btn{background:transparent;border-color:var(--line);color:var(--text)}
+  #sidebar button.btn-secondary:hover,.tab-btn:hover{background:#123047}
+  #sidebar button.btn-danger{background:var(--danger);color:#fff;border-color:#b56b78}
+  #sidebar button.active{background:var(--accent);border-color:var(--accent);color:#04202a}
+  #sidebar button.baseline{background:transparent;border-color:var(--line);color:var(--text)}
+  #sidebar input[type=text],#sidebar input[type=password],#sidebar input[type=range],
+  #sidebar select{accent-color:var(--accent);font:inherit}
+  #sidebar input[type=text],#sidebar input[type=password],#sidebar select{
+    width:100%;box-sizing:border-box;padding:var(--s1) 12px;border-radius:8px;
+    border:1px solid var(--line);background:#061624;color:var(--text);font-size:var(--fs-body);
+  }
+  .engine-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+               background:#123047;border:1px solid var(--line);color:var(--accent);
+               font-size:12px;font-weight:700;letter-spacing:.04em}
+  .proactive-toggle{display:inline-flex;gap:var(--s1);align-items:center;font-size:var(--fs-secondary)}
+  .proactive-toggle input{accent-color:var(--accent)}
+  #tabbar{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);
+          gap:var(--s1);padding:var(--s1) var(--s2);background:var(--panel);
+          border-bottom:1px solid var(--line)}
+  .tab-btn{width:100%;padding:10px 4px;font-size:var(--fs-secondary)}
+  .tab-btn.active{background:var(--accent);border-color:var(--accent);color:#04202a}
+  #sideScroll{flex:1;min-height:0;overflow-y:auto;padding:var(--s2);
+              display:flex;flex-direction:column;gap:var(--s2)}
+  .section{display:flex;flex-direction:column;gap:var(--s2)}
+  #captionPanel{background:#061c2e;border:1px solid #275b72;border-radius:12px;
+                padding:var(--s2);height:140px;overflow-y:auto}
+  #captionText{font-size:var(--fs-body);line-height:1.45;white-space:pre-wrap}
+  #speakingIndicator{display:inline-block;margin-left:var(--s1);font-size:var(--fs-secondary);
+                     color:var(--accent);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  #askForm{display:flex;gap:var(--s1)}
+  #askForm input{flex:1;min-width:0}
+  #micBtn{width:100%;min-height:48px;font-size:var(--fs-body);background:var(--accent);color:#04202a}
+  #voiceStatus,#liveTranscript{font-size:var(--fs-secondary);color:var(--warn);
+                               line-height:1.35;min-height:1em}
+  #liveTranscript{color:#d6f2ff}
+  #noticePanel{background:#3a2020;border:1px solid #7a4747;border-radius:12px;
+               padding:12px;color:#ffe2c0;font-size:var(--fs-secondary);line-height:1.35}
+  #insecureNotice{background:#402a12;border:1px solid #8a6230;border-radius:12px;
+                  padding:12px;color:#ffe2c0;font-size:var(--fs-secondary);line-height:1.35}
+  #insecureNotice code{display:block;margin-top:var(--s1);color:#fff;font-size:12px}
+  #quickChips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1)}
+  #quickChips button{font-size:var(--fs-secondary);font-weight:500;text-align:left;
+                     min-height:44px;white-space:normal}
+  details.voice-settings{background:var(--panel2);border:1px solid var(--line);
+                         border-radius:12px;padding:var(--s1) var(--s2)}
+  details.voice-settings summary{cursor:pointer;font-size:var(--fs-secondary);
+                                 color:var(--text);font-weight:600;padding:var(--s1) 0}
+  #voiceSettingsBody{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s1) 0 0}
+  #factPanel h2{margin:0 0 var(--s1);font-size:var(--fs-title)}
+  #factText{font-size:var(--fs-body);line-height:1.45;white-space:pre-wrap;margin:0 0 var(--s2)}
+  .fact-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--s1) 12px;
+             font-size:var(--fs-secondary)}
+  .fact-grid span{padding:var(--s1) 0;border-top:1px solid rgba(255,255,255,.06)}
+  .fact-grid span:nth-child(odd){color:var(--muted)}
+  #quizProgress{height:8px;border-radius:999px;background:#123047;overflow:hidden}
+  #quizProgressBar{height:100%;width:0;background:var(--accent);transition:width .3s ease}
+  #quizStep{font-size:var(--fs-secondary);color:var(--muted)}
+  #quizQuestion{font-weight:600;font-size:var(--fs-body);line-height:1.35;white-space:pre-line}
+  #quizFeedback{min-height:1.2em;font-size:var(--fs-secondary);color:var(--good)}
+  #quizFeedback.wrong{color:#ffb3b3}
+  #quizOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1)}
+  #quizOptions button{width:100%;min-height:56px;font-size:var(--fs-secondary);text-align:left}
+  #quizOptions button.correct{background:#1f6b4f;border-color:var(--good);color:#eafff3}
+  #quizOptions button.wrong{background:#6a3541;border-color:#ff9b9b;color:#ffe7e7}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s1)}
+  .tile{background:#123047;border:1px solid var(--line);border-radius:12px;
+        padding:var(--s2) var(--s1);text-align:center;min-width:0}
+  .tile span{display:block;font-size:12px;color:var(--muted);line-height:1.25}
+  .tile strong{display:block;margin-top:var(--s1);font-size:var(--fs-title);color:var(--text)}
+  #summaryTip{font-size:var(--fs-secondary);color:var(--good);line-height:1.4;margin:0}
+  #modelFooter{flex:0 0 auto;padding:var(--s1) var(--s2);border-top:1px solid var(--line);
+               color:#7f96a4;font-size:12px;word-break:break-all;background:var(--panel)}
+  #preEntry{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+            background:radial-gradient(circle at 50% 40%,#10243d 0%,#040912 70%)}
+  #preEntry .card{width:min(26rem,90vw);padding:24px 32px;border-radius:12px;
+                  background:rgba(9,26,44,.96);border:1px solid #2b6b86;
+                  box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  #preEntry h1{font-size:var(--fs-title);margin:0 0 var(--s1)}
+  #preEntry p{margin:var(--s1) 0;font-size:var(--fs-secondary);line-height:1.45;color:var(--muted)}
+  #preEntry label{display:block;margin:var(--s2) 0;font-size:var(--fs-secondary);color:var(--muted)}
+  #preEntry input{width:100%;box-sizing:border-box;margin-top:var(--s1);padding:12px;
+                  border-radius:8px;border:1px solid #35637a;background:#061624;color:var(--text)}
+  #preEntry .row{display:flex;gap:12px;margin-top:var(--s2)}
+  #preEntry button{flex:1;padding:12px;border:0;border-radius:8px;cursor:pointer;
+                   font:inherit;font-size:var(--fs-body);background:var(--accent);color:#04202a;font-weight:700}
+  #preEntry button.baseline{background:transparent;border:1px solid var(--line);color:var(--text)}
+  #preEntry button:disabled{opacity:.45;cursor:wait}
+  @media (max-width:899px){
+    html,body{height:auto;min-height:100%}
+    #app{display:block;height:auto;overflow:visible}
+    #sceneHost{height:50vh}
+    #sidebar{width:100%;height:auto;max-width:none;min-height:50vh;overflow:visible;
+             border-left:0;border-top:1px solid var(--line)}
+    #sideScroll{overflow:visible}
+  }</style>
+
+<!-- A-Frame loader: primary CDN, one fallback CDN, then a clear error.
+     The scene is built only after A-Frame is present, so there is no race. -->
+<script>
+(function () {
+  window.__aframeStatus = 'loading';
+  var sources = [
+    'https://aframe.io/releases/1.5.0/aframe.min.js',
+    'https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js'
+  ];
+  var i = 0;
+  function finish (status) {
+    window.__aframeStatus = status;
+    document.dispatchEvent(new Event('aframe-loader'));
+  }
+  function loadNext () {
+    if (window.AFRAME) { finish('ready'); return; }
+    if (i >= sources.length) { finish('failed'); return; }
+    var s = document.createElement('script');
+    var settled = false;
+    s.src = sources[i++]; s.async = true;
+    var timer = setTimeout(function () { settle(false); }, 8000);
+    function settle (ok) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      if (ok && window.AFRAME) finish('ready'); else loadNext();
+    }
+    s.onload = function () { settle(true); };
+    s.onerror = function () { settle(false); };
+    document.head.appendChild(s);
+  }
+  loadNext();
+})();
+</script>
+</head>
+<body>
+
+<!-- Pre-entry card: key comes from config.local.js first, then this field. -->
+<div id="preEntry">
+  <div class="card">
+    <h1>Solar System Classroom</h1>
+    <p>Step into a planetarium with Ms. Nova. Inspect planets, ask questions,
+       and finish with a short quiz. Laptop: mouse look + WASD. Headset: controllers.</p>
+    <label id="keyField">Gemini key (optional — config.local.js is used first)
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false"
+             placeholder="Used only if config.local.js is missing">
+    </label>
+    <div class="row">
+      <button id="btnAI" disabled>Enter with AI Teacher</button>
+      <button id="btnBase" class="baseline" disabled>Enter Baseline</button>
+    </div>
+    <p id="loadStatus">Loading the 3D classroom…</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <div id="sceneHost"></div>
+
+  <aside id="sidebar">
+    <header id="sideHeader">
+      <h1>Ms. Nova, Solar System Classroom</h1>
+      <div class="row">
+        <button id="modeAI" class="btn-primary active" type="button">AI Teacher</button>
+        <button id="modeBase" class="btn-secondary baseline" type="button">Baseline</button>
+        <button id="langBtn" class="btn-secondary" type="button">Language: EN</button>
+        <span id="engineStatus" class="engine-pill">Offline</span>
+      </div>
+      <div class="row">
+        <label class="proactive-toggle">
+          <input id="proactiveToggle" type="checkbox" checked> Proactive hints
+        </label>
+        <button id="pauseOrbitsBtn" class="btn-secondary" type="button">Pause orbits</button>
+        <button id="resetViewBtn" class="btn-secondary" type="button">Reset view</button>
+      </div>
+    </header>
+
+    <div id="tabbar" role="tablist">
+      <button id="tabAsk" class="tab-btn active" data-tab="ask" type="button">ASK</button>
+      <button class="tab-btn" data-tab="planet" type="button">PLANET</button>
+      <button class="tab-btn" data-tab="quiz" type="button">QUIZ</button>
+      <button class="tab-btn" data-tab="summary" type="button">SUMMARY</button>
+    </div>
+
+    <div id="sideScroll">
+      <section id="askSection" class="section">
+        <div id="captionPanel" hidden>
+          <span id="captionText"></span><span id="speakingIndicator" hidden>Speaking...</span>
+        </div>
+        <div id="noticePanel" hidden></div>
+        <div id="insecureNotice" hidden>
+          Open this page at http://localhost:8000 so the microphone works
+          <code>python -m http.server 8000</code>
+        </div>
+        <form id="askForm">
+          <input id="typeInput" type="text" placeholder="Ask Ms. Nova a question…"
+                 autocomplete="off" spellcheck="false">
+          <button id="sendBtn" class="btn-primary" type="submit">Send</button>
+        </form>
+        <button id="micBtn" class="btn-primary" type="button">Mic</button>
+        <div id="voiceStatus">Ready</div>
+        <div id="liveTranscript"></div>
+        <div>
+          <h2>Quick questions</h2>
+          <div id="quickChips"></div>
+        </div>
+        <details id="voiceSettings" class="voice-settings">
+          <summary>Voice settings</summary>
+          <div id="voiceSettingsBody">
+            <label for="voiceSelect">Voice
+              <select id="voiceSelect"></select>
+            </label>
+            <label for="speedSlider">Voice speed: <span id="speedValue">1.0x</span>
+              <input id="speedSlider" type="range" min="0.7" max="1.4" step="0.1" value="1"
+                     style="width:100%">
+            </label>
+            <div class="row">
+              <button id="testVoiceBtn" class="btn-secondary" type="button">Test voice</button>
+              <button id="stopSpeakBtn" class="btn-danger" type="button">Stop speaking</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section id="planetSection" class="section" hidden>
+        <div id="factPanel" class="side-card" hidden>
+          <h2 id="factName">Planet</h2>
+          <div id="factText"></div>
+          <div class="fact-grid">
+            <span>Distance from Sun</span><span id="factDistance">—</span>
+            <span>Moons</span><span id="factMoons">—</span>
+            <span>Known for</span><span id="factKnown">—</span>
+          </div>
+        </div>
+        <p class="tiny muted">Click a planet in the scene to inspect it. Click it again to send it home.</p>
+        <button id="returnOrbitBtn" class="btn-secondary" type="button">Return to orbit</button>
+      </section>
+
+      <section id="quizSection" class="section" hidden>
+        <button id="startQuizBtn" class="btn-primary" type="button">Start Quiz</button>
+        <div id="quizProgress"><div id="quizProgressBar"></div></div>
+        <div id="quizStep" class="tiny muted">Question 0 of 5</div>
+        <div id="quizQuestion" class="side-card">Press Start Quiz to begin.</div>
+        <div id="quizFeedback"></div>
+        <div id="quizOptions"></div>
+      </section>
+
+      <section id="summarySection" class="section" hidden>
+        <div id="summaryPanel" class="side-card" hidden>
+          <div id="summaryNums" class="tiles">
+            <div class="tile"><span id="sumLabel1">Questions asked</span><strong id="sumValue1">0</strong></div>
+            <div class="tile"><span id="sumLabel2">Quiz score</span><strong id="sumValue2">0/5</strong></div>
+            <div class="tile"><span id="sumLabel3">Time</span><strong id="sumValue3">00:00</strong></div>
+          </div>
+          <p id="summaryTip"></p>
+        </div>
+        <div class="row">
+          <button id="downloadCsvBtn" class="btn-secondary" type="button">Download CSV</button>
+          <button id="downloadJsonBtn" class="btn-secondary" type="button">Download JSON</button>
+          <button id="switchModeBtn" class="btn-secondary" type="button">Switch mode</button>
+          <button id="newSessionBtn" class="btn-secondary" type="button">New session</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="modelFooter"></div>
+  </aside>
+</div>
+
+<!-- Optional local key file. If it is missing, the start-screen field is used. -->
+<script src="config.local.js" onerror="window.__configLocalMissing=true"></script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   1. CONSTANTS — the Gemini model name lives in exactly ONE place.
+      The available model is confirmed once with ListModels at startup.
+   ===================================================================== */
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const GEMINI_TIMEOUT_MS = 12000;
+
+/* =====================================================================
+   2. DATA — reused verbatim from the previous project (logic/data only).
+   ===================================================================== */
+const PLANETS = [
+  {id:'sun',name:'Sun',color:'#d9a441',size:1.15,x:-7.2,y:2.6,z:-5.2,
+   fact:'The Sun is a star at the centre of our Solar System. It holds 99.8% of all the mass in the Solar System, and its light takes about 8 minutes to reach Earth.',
+   short:'A star, the centre of it all.'},
+  {id:'mercury',name:'Mercury',color:'#b3a696',size:0.32,x:-5.2,y:1.7,z:-6.2,
+   fact:'Mercury is the smallest planet and the closest to the Sun. A year on Mercury is only 88 Earth days, but its surface swings from very hot in the day to freezing at night.',
+   short:'Smallest, closest to the Sun.'},
+  {id:'venus',name:'Venus',color:'#d6b87c',size:0.52,x:-3.5,y:1.8,z:-6.8,
+   fact:'Venus is the hottest planet, at about 465°C, because its thick atmosphere traps heat. It spins backwards compared to most planets, and it is the brightest planet in our sky.',
+   short:'Hottest planet, spins backwards.'},
+  {id:'earth',name:'Earth',color:'#6ea8b5',size:0.55,x:-1.6,y:1.8,z:-7.0,
+   fact:'Earth is our home, the only planet known to have life. About 71% of its surface is covered by water, which is why it looks blue from space.',
+   short:'Our home, the blue planet.'},
+  {id:'mars',name:'Mars',color:'#bf7a66',size:0.42,x:0.2,y:1.7,z:-7.0,
+   fact:'Mars is called the Red Planet because its surface is rich in iron oxide, rust. It has the tallest volcano in the Solar System, Olympus Mons, and robots from Earth explore it today.',
+   short:'The Red Planet.'},
+  {id:'jupiter',name:'Jupiter',color:'#c2a07a',size:1.0,x:2.4,y:2.1,z:-6.6,
+   fact:'Jupiter is the biggest planet in our Solar System, more than 1,300 Earths could fit inside it. Its Great Red Spot is a storm bigger than Earth that has raged for hundreds of years.',
+   short:'The biggest planet of all.'},
+  {id:'saturn',name:'Saturn',color:'#d1be8a',size:0.82,x:5.0,y:2.0,z:-6.0,rings:true,
+   fact:'Saturn is famous for its beautiful rings, made mostly of ice and rock pieces. Saturn is so light for its size that it would float in a big enough bathtub of water.',
+   short:'Famous for its rings.'},
+  {id:'uranus',name:'Uranus',color:'#8fbdbd',size:0.62,x:6.9,y:1.8,z:-4.4,
+   fact:'Uranus spins on its side, tilted about 98 degrees, so it rolls around the Sun like a ball. It is an ice giant and one of the coldest planets.',
+   short:'The planet that spins on its side.'},
+  {id:'neptune',name:'Neptune',color:'#6d82b0',size:0.60,x:7.4,y:1.8,z:-1.8,
+   fact:'Neptune is the farthest planet from the Sun and the windiest, its storms reach about 2,000 km per hour, the fastest in the Solar System.',
+   short:'Farthest and windiest planet.'}
+];
+const PLANET_BY_ID = id => PLANETS.find(p => p.id === id);
+const MOON_FACTS = {
+  sun:'The Sun does not have moons of its own.',
+  mercury:'Mercury has no moons.',
+  venus:'Venus has no moons.',
+  earth:'Earth’s Moon circles every 27 days.',
+  mars:'Mars has two small moons, Phobos and Deimos.',
+  jupiter:'Jupiter has dozens of moons; the four biggest are Io, Europa, Ganymede and Callisto.',
+  saturn:'Saturn’s biggest moon, Titan, is larger than Mercury.',
+  uranus:'Uranus has over two dozen moons, many named after Shakespeare characters.',
+  neptune:'Neptune’s biggest moon, Triton, orbits backwards.'
+};
+/* 20-question bank. The original five questions are kept as q1–q5. */
+const QUIZ_BANK = [
+  {id:'q1', difficulty:'easy', q:'Which planet is the biggest?',options:['Saturn','Jupiter','Neptune','Earth'],answer:1,planet:'jupiter'},
+  {id:'q2', difficulty:'easy', q:'Which planet is famous for its rings?',options:['Mars','Venus','Saturn','Mercury'],answer:2,planet:'saturn'},
+  {id:'q3', difficulty:'easy', q:'Which planet is called the Red Planet?',options:['Mars','Jupiter','Venus','Uranus'],answer:0,planet:'mars'},
+  {id:'q4', difficulty:'easy', q:'Which planet is closest to the Sun?',options:['Venus','Earth','Mercury','Neptune'],answer:2,planet:'mercury'},
+  {id:'q5', difficulty:'easy', q:'Which planet do we live on?',options:['Mars','Earth','Venus','Jupiter'],answer:1,planet:'earth'},
+  {id:'q6', difficulty:'easy', q:'Which planet is known as the blue planet?',options:['Mars','Venus','Earth','Mercury'],answer:2,planet:'earth'},
+  {id:'q7', difficulty:'easy', q:'Which planet has the most known moons?',options:['Jupiter','Saturn','Earth','Mars'],answer:1,planet:'saturn'},
+  {id:'q8', difficulty:'easy', q:'Which planet spins on its side?',options:['Neptune','Mars','Mercury','Uranus'],answer:3,planet:'uranus'},
+  {id:'q9', difficulty:'easy', q:'Which planet is farthest from the Sun?',options:['Uranus','Saturn','Neptune','Jupiter'],answer:2,planet:'neptune'},
+  {id:'q10', difficulty:'easy', q:'Which planet has the Great Red Spot storm?',options:['Jupiter','Saturn','Earth','Venus'],answer:0,planet:'jupiter'},
+  {id:'q11', difficulty:'medium', q:'How long is a year on Mercury?',options:['365 days','88 Earth days','687 days','12 years'],answer:1,planet:'mercury'},
+  {id:'q12', difficulty:'medium', q:'Which planet is hottest because its atmosphere traps heat?',options:['Mercury','Mars','Venus','Earth'],answer:2,planet:'venus'},
+  {id:'q13', difficulty:'medium', q:'Which two planets have no moons?',options:['Earth and Mars','Jupiter and Saturn','Uranus and Neptune','Mercury and Venus'],answer:3,planet:'mercury'},
+  {id:'q14', difficulty:'medium', q:'What are Saturn’s rings made mostly of?',options:['Clouds','Ice and rock','Lava','Salt water'],answer:1,planet:'saturn'},
+  {id:'q15', difficulty:'medium', q:'Which planet has the tallest volcano in the Solar System?',options:['Earth','Jupiter','Mars','Venus'],answer:2,planet:'mars'},
+  {id:'q16', difficulty:'medium', q:'Which planet has a moon named Titan, larger than Mercury?',options:['Saturn','Jupiter','Mars','Neptune'],answer:0,planet:'saturn'},
+  {id:'q17', difficulty:'medium', q:'Which ice giant rolls around the Sun on its side?',options:['Jupiter','Uranus','Venus','Earth'],answer:1,planet:'uranus'},
+  {id:'q18', difficulty:'medium', q:'Which planet has the fastest winds in the Solar System?',options:['Jupiter','Earth','Mars','Neptune'],answer:3,planet:'neptune'},
+  {id:'q19', difficulty:'medium', q:'About how long does sunlight take to reach Earth?',options:['8 minutes','8 seconds','1 hour','1 day'],answer:0,planet:'earth'},
+  {id:'q20', difficulty:'medium', q:'Which planet is about 1 AU from the Sun?',options:['Venus','Earth','Mars','Jupiter'],answer:1,planet:'earth'}
+];
+
+/* New content for "Your Turn" and in-world quick questions. */
+const CHALLENGES = [
+  {target:'saturn', level:1, text:'Can you find the planet with rings and bring it to me?',
+   hint:'Look for the golden planet with a wide ring around it.', easy:'It is the one with beautiful rings — Saturn.'},
+  {target:'mars',   level:1, text:'Bring me the Red Planet, please.',
+   hint:'Think of the planet that is rusty red.', easy:'Find the red, dusty planet — Mars.'},
+  {target:'earth',  level:1, text:'Can you hand me the planet we live on?',
+   hint:'It is the blue planet.', easy:'Our home is Earth — bring me the blue one.'},
+  {target:'jupiter',level:2, text:'Bring me the largest planet in the Solar System.',
+   hint:'It is enormous and has a giant storm.', easy:'The biggest planet is Jupiter.'},
+  {target:'venus',  level:2, text:'Which planet is the hottest? Bring it to me.',
+   hint:'It has a very thick, heat-trapping atmosphere.', easy:'The hottest planet is Venus.'},
+  {target:'mercury',level:2, text:'Bring me the planet closest to the Sun.',
+   hint:'It is small and fast.', easy:'Mercury is closest to the Sun.'},
+  {target:'uranus', level:3, text:'Find the planet that spins on its side.',
+   hint:'It is an ice giant tilted almost sideways.', easy:'Uranus rolls around the Sun on its side.'},
+  {target:'neptune',level:3, text:'Bring me the farthest and windiest planet.',
+   hint:'It is deep blue with the fastest storms.', easy:'Neptune is farthest and windiest.'}
+];
+const QUICK_QUESTIONS = [
+  'Which planet is biggest?',
+  'Tell me about Mars',
+  'How many moons does Saturn have?',
+  'Which planet has rings?'
+];
+/* Sidebar-only chip labels; the original quiz/data arrays above stay untouched. */
+const SIDEBAR_QUICK_QUESTIONS = [
+  'Which planet is biggest?',
+  'Tell me about Mars',
+  'Why is Mars red?',
+  'Which planet has rings?',
+  'How many moons does Jupiter have?',
+  'Which is the hottest planet?'
+];
+/* Presentation metadata for the PLANET tab (not used by answer logic). */
+const PLANET_INFO = {
+  sun:     {distance:'0 AU (the centre)', moons:'No moons of its own', knownFor:'Light and gravity for the whole Solar System'},
+  mercury: {distance:'0.39 AU', moons:'0', knownFor:'Smallest planet, fastest orbit'},
+  venus:   {distance:'0.72 AU', moons:'0', knownFor:'Hottest planet, thick clouds'},
+  earth:   {distance:'1.00 AU', moons:'1 — the Moon', knownFor:'The only known home for life'},
+  mars:    {distance:'1.52 AU', moons:'2 — Phobos and Deimos', knownFor:'Rusty red dust and Olympus Mons'},
+  jupiter: {distance:'5.20 AU', moons:'95 recognised', knownFor:'Gas giant and the Great Red Spot'},
+  saturn:  {distance:'9.58 AU', moons:'146 recognised', knownFor:'Bright rings of ice and rock'},
+  uranus:  {distance:'19.2 AU', moons:'28 recognised', knownFor:'Spins on its side'},
+  neptune: {distance:'30.1 AU', moons:'16 recognised', knownFor:'Farthest and windiest planet'}
+};
+
+/* =====================================================================
+   3. STATE AND STUDY LOG — all in memory; no localStorage/sessionStorage.
+   ===================================================================== */
+/* Presentation-only orbital layout metadata (the original data array stays intact). */
+const ORBIT_RADII = {
+  mercury:2.4, venus:3.3, earth:4.2, mars:5.1,
+  jupiter:6.6, saturn:8.1, uranus:9.4, neptune:10.6
+};
+const PLANET_RADII = {
+  sun:1.3, mercury:0.22, venus:0.38, earth:0.4, mars:0.3,
+  jupiter:0.95, saturn:0.8, uranus:0.55, neptune:0.52
+};
+/* Degrees from +Z; chosen so no two bodies overlap from the starting camera. */
+const START_ANGLES = {
+  mercury:250, venus:270, earth:345, mars:285,
+  jupiter:335, saturn:205, uranus:225, neptune:170
+};
+/* Radians per second: inner planets move faster, outer planets drift slowly. */
+const ORBIT_SPEEDS = {
+  mercury:0.055, venus:0.042, earth:0.033, mars:0.026,
+  jupiter:0.017, saturn:0.012, uranus:0.009, neptune:0.007
+};
+
+const state = {
+  mode:'ai', lang:'en', geminiKey:'', engine:'offline', activeTab:'ask',
+  activeModel:GEMINI_MODEL, modelCheckKey:'', modelCheckPromise:null,
+  geminiModelReady:false, modelCheckFailed:false, flashModels:[], modelBlacklist:[],
+  started:false, ready:false, epoch:0,
+  sessionStart:0, questions:0, clicks:0, explored:{},
+  quizIdx:0, quizScore:0, quizActive:false, quizQuestions:[], previousQuizIds:[],
+  quizAnswered:false, pauses:[], lastQTime:0,
+  orbitsPaused:false, proactiveEnabled:true, proactiveCount:0, proactiveAsked:{},
+  voiceSelections:{en:'',hi:''},
+  conversation:[], asking:false, lastAnswerAt:0, rate:1, handsFree:false,
+  teacherState:'idle', speechToken:0, heldId:null, heldAngle:0, heldAt:0, heldViaController:false,
+  baselineCardId:null, challenge:null, challengeFails:0, challengeLevel:2,
+  gazeId:null, gazeStart:0, lastGazeComment:0, lastPrompt:0,
+  lastInteraction:0, capturable:false, speaking:false, micListening:false, voiceSupported:false,
+  inVR:false, controllerSeen:false, gazeCursor:null, teleportPoint:null,
+  reduced: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  srUnavailableNoticed:false, hindiNoticeShown:false
+};
+let log = [];
+let dom = {};       // cached HTML bar elements
+let sendWatchdog = null;
+let refs = {};      // cached 3D entities
+let planetEls = {}; // id -> {root, sphere, angle, radius, label, halo}
+let recognizer = null;
+let finalTranscript = '';
+let voiceCache = [];
+
+function now () { return new Date().toISOString(); }
+function elapsed () { return Math.round((performance.now() - state.sessionStart) / 1000); }
+function fmtTime (s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
+/* Redact the key defensively: it must never appear in study data. */
+function redact (detail) {
+  let text = String(detail == null ? '' : detail);
+  const field = document.getElementById('keyInput');
+  [state.geminiKey, window.GEMINI_KEY, field && field.value].forEach(k => {
+    k = String(k || '').trim();
+    if (k) text = text.split(k).join('[redacted]');
+  });
+  return text.replace(/(x-goog-api-key|api[_-]?key)\s*[:=]\s*[^\s,;"']+/gi, '$1:[redacted]');
+}
+function logEvent (type, detail) {
+  log.push({t:now(), e:elapsed(), type:type, detail:redact(detail)});
+}
+function csvText () {
+  const rows = ['timestamp,elapsed_s,type,detail'];
+  log.forEach(e => rows.push([e.t, e.e, e.type, '"' + e.detail.replace(/"/g, '""') + '"'].join(',')));
+  return rows.join('\n');
+}
+function jsonText () {
+  return JSON.stringify({
+    session:{mode:state.mode, language:state.lang, engine:state.engine,
+             model:state.geminiKey ? state.activeModel : null,
+             started:state.sessionStart ? now() : null},
+    events:log
+  }, null, 2);
+}
+function downloadFile (name, text, mime) {
+  const blob = new Blob([text], {type:mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function downloadCSV () { downloadFile('vr-teacher-log.csv', csvText(), 'text/csv'); }
+function downloadJSON () { downloadFile('vr-teacher-log.json', jsonText(), 'application/json'); }
+/* Timer that is cancelled automatically by a session reset (epoch guard). */
+function later (fn, ms) {
+  const e = state.epoch;
+  setTimeout(() => { if (e === state.epoch) fn(); }, ms);
+}
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b - a) * clamp(t, 0, 1);
+function lerpAngle (a,b,t) {
+  let d = ((b - a + 540) % 360) - 180;
+  return a + d * clamp(t, 0, 1);
+}
+function getCam () { return refs.camera && refs.camera.object3D; }
+function getCamPos () { return getCam().getWorldPosition(new THREE.Vector3()); }
+function worldPos (el) { return el.object3D.getWorldPosition(new THREE.Vector3()); }
+function angleTo (from, to) {
+  return Math.atan2(to.x - from.x, to.z - from.z) * 180 / Math.PI;
+}
+const isAframeEl = el => !!(el && el.tagName && el.tagName.indexOf('A-') === 0);
+function setText (el, value) {
+  if (!el) return;
+  const v = String(value);
+  /* The engine line is presentation only: the model name lives in the footer. */
+  if (el.id === 'engineStatus') {
+    el.textContent = /live gemini/i.test(v) ? 'Live Gemini' : 'Offline';
+    return;
+  }
+  if (isAframeEl(el)) { el.setAttribute('text', 'value', v); return; }
+  if (el.tagName === 'INPUT') el.value = v;
+  else el.textContent = v;
+}
+function setVisible (el, v) {
+  if (!el) return;
+  if (isAframeEl(el)) el.setAttribute('visible', v ? 'true' : 'false');
+  else el.hidden = !v;
+}
+function insecureContext () { return location.protocol === 'file:' || !window.isSecureContext; }
+function insecureMessage () { return 'Open this page at http://localhost:8000 so the microphone works'; }
+function updateInsecureNotice () {
+  const n = document.getElementById('insecureNotice');
+  if (n) n.hidden = !insecureContext();
+}
+function updateModelFooter () {
+  const f = document.getElementById('modelFooter');
+  if (f) f.textContent = state.geminiKey ? state.activeModel : '';
+}
+function setSpeakingUI (on) {
+  const el = document.getElementById('speakingIndicator');
+  if (el) el.hidden = !on;
+}
+function updateModeUI () {
+  const ai = state.mode === 'ai';
+  const aiBtn = document.getElementById('modeAI');
+  const baseBtn = document.getElementById('modeBase');
+  const askTab = document.getElementById('tabAsk');
+  if (aiBtn) aiBtn.classList.toggle('active', ai);
+  if (baseBtn) baseBtn.classList.toggle('active', !ai);
+  if (askTab) askTab.hidden = !ai;
+}
+function showTab (name) {
+  if (state.mode === 'baseline' && name === 'ask') name = 'planet';
+  state.activeTab = name;
+  ['ask','planet','quiz','summary'].forEach(t => {
+    const section = document.getElementById(t + 'Section');
+    if (section) section.hidden = (t !== name);
+  });
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === name);
+  });
+  updateModeUI();
+}
+function resizeScene () {
+  const scene = document.getElementById('scene');
+  if (scene && typeof scene.resize === 'function') scene.resize();
+}
+function toggleOrbits () {
+  state.orbitsPaused = !state.orbitsPaused;
+  if (refs.pauseBtn) refs.pauseBtn.textContent = state.orbitsPaused ? 'Resume orbits' : 'Pause orbits';
+  showNotice(state.orbitsPaused ? 'Orbits paused.' : 'Orbits moving.', 2200);
+}
+/* A-Frame look-controls owns the camera rotation each tick, so set its pitch/yaw
+   as well as the entity attributes when restoring the opening view. */
+function setCameraView () {
+  if (!refs.camera) return;
+  const pitch = THREE.MathUtils.degToRad(-32.5);
+  const yaw = THREE.MathUtils.degToRad(12);
+  refs.camera.setAttribute('position', '0 7 11');
+  refs.camera.setAttribute('rotation', '-32.5 12 0');
+  refs.camera.object3D.position.set(0, 7, 11);
+  refs.camera.object3D.rotation.set(pitch, yaw, 0);
+  const lc = refs.camera.components && refs.camera.components['look-controls'];
+  if (lc) {
+    if (lc.pitchObject) lc.pitchObject.rotation.x = pitch;
+    if (lc.yawObject) lc.yawObject.rotation.y = yaw;
+    if (lc.magicWindowDeltaEuler) lc.magicWindowDeltaEuler.set(0, 0, 0);
+  }
+}
+function resetView () {
+  if (state.heldId) returnPlanet();
+  clearHighlight();
+  if (refs.rig) refs.rig.setAttribute('position', '0 0 0');
+  setCameraView();
+  if (refs.teacher) {
+    refs.teacher.setAttribute('position', '-7 0 5');
+    refs.teacher.object3D.position.set(-7, 0, 5);
+  }
+  Object.keys(planetEls).forEach(id => {
+    const pe = planetEls[id];
+    pe.angle = pe.startAngle;
+    if (id === 'sun') pe.root.object3D.position.copy(pe.base);
+    else pe.root.object3D.position.set(
+      Math.sin(pe.angle) * pe.orbitRadius, pe.base.y,
+      Math.cos(pe.angle) * pe.orbitRadius);
+    pe.root.setAttribute('scale', '1 1 1');
+  });
+  nova.phase = 'idle';
+  nova.phaseUntil = 0;
+  if (refs.armR) refs.armR.object3D.rotation.x = 0;
+  showNotice('View reset.', 2200);
+}
+
+/* =====================================================================
+   4. A-FRAME COMPONENTS
+      - billboard: keeps holographic cards readable from wherever you stand
+      - classroom: single tick loop for orbits, teacher and proactive rules
+   ===================================================================== */
+/* Registration is deferred until A-Frame has loaded (see registerComponents()). */
+function registerComponents () {
+  AFRAME.registerComponent('billboard', {
+    schema:{ yOnly:{default:true} },
+    tick: function () {
+      if (!refs.camera) return;
+      const cam = getCamPos();
+      const me = this.el.object3D.getWorldPosition(new THREE.Vector3());
+      if (this.data.yOnly) {
+        this.el.object3D.rotation.y = angleTo(me, cam) * Math.PI / 180;
+      } else {
+        this.el.object3D.lookAt(cam);
+      }
+    }
+  });
+  AFRAME.registerComponent('classroom', {
+    tick: function (t, dt) { onFrame(t, dt || 16); }
+  });
+}
+
+/* =====================================================================
+   5. THE WORLD (all geometry is A-Frame primitives — no heavy models)
+   ===================================================================== */
+const SCENE_HTML = `
+<a-scene id="scene" embedded vr-mode-ui="enabled:true"
+         background="color:#040b16" renderer="antialias:true;colorManagement:true"
+         light="defaultLightsEnabled:false" cursor="rayOrigin:mouse"
+         raycaster="objects:.clickable,.teleport-floor" classroom>
+
+  <!-- Camera: world position (0, 7, 11), about 32° down and a slight 12° yaw so
+       Ms. Nova stays in the left of frame while the Sun sits near the centre. -->
+  <a-entity id="rig" position="0 0 0">
+    <a-camera id="camera" position="0 7 11" rotation="-32.5 12 0" fov="60"
+              wasd-controls="acceleration:22" look-controls="pointerLockEnabled:true">
+      <!-- WebXR-only fallback panel; hidden on a normal laptop view. -->
+      <a-entity id="xrPanel" position="0 0 -2.2" visible="false">
+        <a-plane width="0.92" height="0.52" material="color:#061c2e;shader:flat;opacity:0.9;transparent:true"></a-plane>
+      </a-entity>
+    </a-camera>
+  </a-entity>
+
+  <!-- Planetarium lighting: ambient + directional; the Sun adds its own point light. -->
+  <a-light type="ambient" color="#dcecff" intensity="0.6"></a-light>
+  <a-light type="directional" color="#fff3d8" intensity="0.95" position="2 9 5"></a-light>
+
+  <!-- Dome, floor and starfield ceiling -->
+  <a-sphere radius="16" position="0 0 0" material="color:#061226;shader:flat;side:back"></a-sphere>
+  <a-circle id="floor" rotation="-90 0 0" radius="12.4" color="#10243a" class="teleport-floor"></a-circle>
+  <a-torus position="0 0.004 0" rotation="-90 0 0" radius="10.8" radius-tubular="0.018"
+           color="#2f5a72" material="shader:flat;opacity:0.35;transparent:true"></a-torus>
+  <a-entity id="stars"></a-entity>
+
+  <!-- Miniature solar system: Sun is emissive at the centre of the XZ orbits. -->
+  <a-entity id="orbitRings"></a-entity>
+  <a-light type="point" color="#ffcb70" intensity="1.6" distance="15" position="0 1.6 0"></a-light>
+  <a-entity id="planetsRoot"></a-entity>
+
+  <!-- Ms. Nova: about 2 m tall, front-left outside the inner orbits, facing the camera. -->
+  <a-entity id="teacher" position="-7 0 5" rotation="0 49 0">
+    <a-entity id="teacherBody">
+      <a-cone position="0 0.32 0" radius-bottom="0.40" radius-top="0.26" height="0.62" color="#2bb7b5"></a-cone>
+      <a-cylinder position="0 0.88 0" radius="0.27" height="0.72" color="#39cfc6"></a-cylinder>
+      <a-box position="-0.15 0.11 0" width="0.13" height="0.22" depth="0.16" color="#3d5d82"></a-box>
+      <a-box position="0.15 0.11 0" width="0.13" height="0.22" depth="0.16" color="#3d5d82"></a-box>
+      <a-entity id="armL" position="-0.30 1.14 0">
+        <a-cylinder position="-0.21 -0.11 0" radius="0.065" height="0.44" rotation="0 0 -18" color="#4fded0"></a-cylinder>
+        <a-sphere position="-0.35 -0.22 0" radius="0.08" color="#f6d9b0"></a-sphere>
+      </a-entity>
+      <a-entity id="armR" position="0.30 1.14 0">
+        <a-cylinder id="armRMesh" position="0.21 -0.11 0" radius="0.065" height="0.44" rotation="0 0 18" color="#4fded0"></a-cylinder>
+        <a-sphere id="handTip" position="0.35 -0.22 0" radius="0.08" color="#f6d9b0"></a-sphere>
+      </a-entity>
+      <a-entity id="teacherHead" position="0 1.52 0">
+        <a-sphere radius="0.27" color="#f6d9b0"></a-sphere>
+        <a-sphere position="0 0.12 -0.02" radius="0.29" color="#453a58"></a-sphere>
+        <a-sphere id="eyeL" position="-0.10 0.04 0.24" radius="0.038" color="#15202e"></a-sphere>
+        <a-sphere id="eyeR" position="0.10 0.04 0.24" radius="0.038" color="#15202e"></a-sphere>
+        <a-sphere id="mouth" position="0 -0.12 0.25" radius="0.05" color="#9b4351"></a-sphere>
+        <a-cone position="0 0.38 0" radius-bottom="0.26" height="0.28" color="#ffd36b"></a-cone>
+      </a-entity>
+    </a-entity>
+    <!-- One small status icon above her head: idle / ear / dots / speaking pulse. -->
+    <a-entity id="statusIcon" position="0 2.25 0" scale="0.8 0.8 0.8">
+      <a-torus id="statusRing" radius="0.18" radius-tubular="0.024" color="#48e0d0"></a-torus>
+      <a-sphere id="statusDot" radius="0.08" color="#48e0d0" position="0 0 0.02"></a-sphere>
+      <a-torus id="earIcon" radius="0.07" radius-tubular="0.018" position="0.27 0 0"
+               color="#79f28c" visible="false"></a-torus>
+      <a-entity id="thinkDots" visible="false">
+        <a-sphere radius="0.03" position="-0.11 -0.26 0" color="#ffd36b"></a-sphere>
+        <a-sphere radius="0.03" position="0 -0.26 0" color="#ffd36b"></a-sphere>
+        <a-sphere radius="0.03" position="0.11 -0.26 0" color="#ffd36b"></a-sphere>
+      </a-entity>
+    </a-entity>
+    <!-- Invisible-but-raycastable collider used for "hand it to her" -->
+    <a-sphere position="0 0.95 0" radius="0.75" class="clickable" data-teacher="1"
+              material="color:#ffffff;opacity:0;transparent:true"></a-sphere>
+  </a-entity>
+
+  <!-- Pointing beam and teleport marker -->
+  <a-cylinder id="beam" radius="0.022" height="1" visible="false"
+              material="color:#ffd36b;shader:flat;opacity:0.9;transparent:true"></a-cylinder>
+  <a-torus id="teleportMarker" radius="0.35" radius-tubular="0.03" rotation="-90 0 0"
+           visible="false" color="#7fffe0"></a-torus>
+
+  <!-- Controllers: laser pointer on the right, hand + ray on the left -->
+  <a-entity id="rightHand" laser-controls="hand:right" raycaster="objects:.clickable,.teleport-floor;far:8"
+            cursor="rayOrigin:entity" line="color:#7fffe0;opacity:0.85"></a-entity>
+  <a-entity id="leftHand" hand-controls="hand:left" raycaster="objects:.clickable,.teleport-floor;far:8"
+            cursor="rayOrigin:entity" line="color:#7fffe0;opacity:0.85"></a-entity>
+</a-scene>`;
+
+/* ----------------------- scene sub-builders -------------------------- */
+function buildStars () {
+  const root = refs.stars;
+  for (let i = 0; i < 300; i++) {
+    const s = document.createElement('a-sphere');
+    const theta = Math.random() * 2 * Math.PI;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = 12.5 + Math.random() * 2.2;
+    const col = Math.random() < 0.12 ? '#ffd9a0' : '#dfeaff';
+    s.setAttribute('radius', (0.018 + Math.random() * 0.032).toFixed(3));
+    s.setAttribute('geometry', 'segmentsWidth:6;segmentsHeight:4');
+    s.setAttribute('material', {
+      color:col, emissive:col, emissiveIntensity:1, shader:'standard', roughness:1
+    });
+    s.setAttribute('position', [
+      (r * Math.sin(phi) * Math.cos(theta)).toFixed(2),
+      (Math.abs(r * Math.cos(phi)) + 0.4).toFixed(2),
+      (r * Math.sin(phi) * Math.sin(theta)).toFixed(2)
+    ].join(' '));
+    root.appendChild(s);
+  }
+}
+
+/* Faint, thin orbit rings in the XZ plane, centred on the Sun. */
+function buildOrbits () {
+  PLANETS.slice(1).forEach(p => {
+    const ring = document.createElement('a-torus');
+    ring.setAttribute('radius', ORBIT_RADII[p.id]);
+    ring.setAttribute('radius-tubular', '0.012');
+    ring.setAttribute('rotation', '-90 0 0');
+    ring.setAttribute('position', '0 0.02 0');
+    ring.setAttribute('color', '#4f86a6');
+    ring.setAttribute('id', 'orbit-' + p.id);
+    ring.setAttribute('material',
+      'shader:flat;opacity:0.28;transparent:true;depthWrite:false');
+    refs.orbitRings.appendChild(ring);
+  });
+}
+
+/* Small canvas-generated textures; no external assets are loaded. */
+function planetTexture (p) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = p.color;
+  ctx.fillRect(0, 0, 256, 128);
+
+  const bands = (colors, heights) => {
+    let y = 0;
+    let i = 0;
+    while (y < 128) {
+      const h = heights[i % heights.length] + Math.round(Math.random() * 4);
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(0, y, 256, h);
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, y + 2, 256, 2);
+      y += h; i++;
+    }
+  };
+  const blobs = (colors, count, size) => {
+    for (let i = 0; i < count; i++) {
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.beginPath();
+      ctx.ellipse(Math.random() * 256, Math.random() * 128,
+                  size * (0.5 + Math.random()), size * (0.3 + Math.random() * 0.6),
+                  Math.random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  const craters = () => {
+    for (let i = 0; i < 26; i++) {
+      const x = Math.random() * 256, y = Math.random() * 128;
+      const r = 3 + Math.random() * 8;
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = '#1b1a1d';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x - 1, y - 1, r, 0, Math.PI * 2); ctx.stroke();
+    }
+  };
+
+  if (p.id === 'jupiter') bands(['#b98a63','#e8d6b0','#a86b4c','#f0e2c4'], [12,16,10,18]);
+  else if (p.id === 'saturn') bands(['#d8c391','#f0e0ad','#c6a97b','#e7d6a4'], [10,14,12,16]);
+  else if (p.id === 'earth') {
+    ctx.fillStyle = '#1d5f9e'; ctx.fillRect(0, 0, 256, 128);
+    blobs(['#4a9a58','#78b36a','#d9c98f'], 16, 18);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff';
+    blobs(['#ffffff'], 7, 10);
+  } else if (p.id === 'mercury' || p.id === 'mars') craters();
+  else if (p.id === 'venus') {
+    blobs(['#f4dfae','#fff2cf','#c9a968'], 22, 16);
+  } else if (p.id === 'uranus' || p.id === 'neptune') {
+    bands(['#8fbdbd','#bfe2dd','#6fa9b7'], [18,14,20]);
+  }
+  ctx.globalAlpha = 1;
+  return c.toDataURL('image/png');
+}
+
+/* Stylised orbital placement: Sun at the centre, planets on concentric XZ rings. */
+function planetBase (i) {
+  const p = PLANETS[i];
+  const radius = PLANET_RADII[p.id];
+  if (p.id === 'sun') return new THREE.Vector3(0, radius, 0);
+  const angle = THREE.MathUtils.degToRad(START_ANGLES[p.id]);
+  const orbit = ORBIT_RADII[p.id];
+  return new THREE.Vector3(
+    Math.sin(angle) * orbit,
+    Math.max(0.28, radius),
+    Math.cos(angle) * orbit
+  );
+}
+
+function buildPlanets () {
+  PLANETS.forEach((p, i) => {
+    const base = planetBase(i);
+    const r = PLANET_RADII[p.id];
+    const root = document.createElement('a-entity');
+    root.setAttribute('id', 'planet-' + p.id);
+    root.setAttribute('position', base.x + ' ' + base.y + ' ' + base.z);
+
+    const sphere = document.createElement('a-sphere');
+    sphere.setAttribute('radius', r);
+    sphere.setAttribute('class', 'clickable');
+    sphere.setAttribute('data-planet', p.id);
+    if (i === 0) {
+      sphere.setAttribute('material',
+        'color:#ffd36b;emissive:#ff9a2e;emissiveIntensity:1;shader:standard');
+      const sunLight = document.createElement('a-light');
+      sunLight.setAttribute('type', 'point');
+      sunLight.setAttribute('color', '#ffcb70');
+      sunLight.setAttribute('intensity', '1.5');
+      sunLight.setAttribute('distance', '15');
+      root.appendChild(sunLight);
+    } else {
+      sphere.setAttribute('material', {
+        src:planetTexture(p), color:'#ffffff', roughness:0.9, metalness:0, shader:'standard'
+      });
+    }
+    root.appendChild(sphere);
+
+    /* Soft glow shell. */
+    const glow = document.createElement('a-sphere');
+    glow.setAttribute('radius', r * 1.08);
+    glow.setAttribute('material',
+      (i === 0 ? 'color:#ffb84d;' : 'color:#bfe8ff;') +
+      'shader:flat;side:back;opacity:0.15;transparent:true;depthWrite:false');
+    root.appendChild(glow);
+
+    if (p.rings) {
+      const ring = document.createElement('a-torus');
+      ring.setAttribute('radius', r * 1.55);
+      ring.setAttribute('radius-tubular', '0.04');
+      ring.setAttribute('rotation', '68 0 12');
+      ring.setAttribute('color', '#f2e3b3');
+      ring.setAttribute('material', 'shader:flat;opacity:0.7;transparent:true;side:double');
+      ring.setAttribute('class', 'clickable');
+      ring.setAttribute('data-planet', p.id);
+      root.appendChild(ring);
+    }
+
+    const halo = document.createElement('a-torus');
+    halo.setAttribute('id', 'hl-' + p.id);
+    halo.setAttribute('radius', r * 1.32);
+    halo.setAttribute('radius-tubular', '0.03');
+    halo.setAttribute('color', '#ffd36b');
+    halo.setAttribute('visible', 'false');
+    root.appendChild(halo);
+
+    const label = document.createElement('a-text');
+    label.setAttribute('value', p.name.toUpperCase());
+    label.setAttribute('align', 'center');
+    label.setAttribute('position', '0 ' + (r + 0.3).toFixed(2) + ' 0');
+    label.setAttribute('width', '0.58');
+    label.setAttribute('wrap-count', '12');
+    label.setAttribute('color', '#ffffff');
+    label.setAttribute('billboard', 'yOnly:false');
+    root.appendChild(label);
+
+    sphere.addEventListener('click', () => onPlanetClick(p.id));
+    if (p.rings) {
+      root.querySelectorAll('a-torus[data-planet]').forEach(el =>
+        el.addEventListener('click', () => onPlanetClick(p.id)));
+    }
+    refs.planetsRoot.appendChild(root);
+    const startAngle = THREE.MathUtils.degToRad(START_ANGLES[p.id] || 0);
+    planetEls[p.id] = {
+      root, sphere, label, halo, base, radius:r,
+      angle:startAngle, startAngle,
+      orbitRadius:ORBIT_RADII[p.id] || 0,
+      speed:ORBIT_SPEEDS[p.id] || 0
+    };
+  });
+}
+
+/* ----------------------- UI button primitive ------------------------- */
+/* Sidebar parents get HTML buttons; the WebXR panel gets a 3D collider. */
+function makeButton (parent, label, pos, onClick, opt) {
+  opt = opt || {};
+  if (!isAframeEl(parent)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (opt.kind) b.className = 'btn-' + opt.kind;
+    b.textContent = label;
+    b.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
+    parent.appendChild(b);
+    return b;
+  }
+  const e = document.createElement('a-entity');
+  e.setAttribute('position', pos.join(' '));
+  e.setAttribute('class', 'clickable');
+  const box = document.createElement('a-box');
+  box.setAttribute('width', opt.w || 1.35);
+  box.setAttribute('height', opt.h || 0.24);
+  box.setAttribute('depth', 0.06);
+  box.setAttribute('material', {
+    color:opt.color || '#12516a', shader:'flat', opacity:0.95, transparent:true
+  });
+  const txt = document.createElement('a-text');
+  txt.setAttribute('value', label);
+  txt.setAttribute('align', 'center');
+  txt.setAttribute('anchor', 'center');
+  txt.setAttribute('position', '0 0 0.045');
+  txt.setAttribute('width', opt.textWidth || 1.25);
+  txt.setAttribute('wrap-count', String(opt.wrap || 30));
+  txt.setAttribute('color', opt.textColor || '#f2ffff');
+  e.appendChild(box); e.appendChild(txt);
+  e.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
+  parent.appendChild(e);
+  return e;
+}
+
+function createStartQuizButton () {
+  const existing = document.getElementById('startQuizBtn');
+  if (existing) {
+    if (!existing.dataset.wired) {
+      existing.addEventListener('click', startQuiz);
+      existing.dataset.wired = '1';
+    }
+    refs.startQuizBtn = existing;
+    return existing;
+  }
+  refs.startQuizBtn = makeButton(refs.quizButtons, 'Start Quiz', [0, 0, 0],
+    startQuiz, {kind:'primary', color:'#2b6f52'});
+}
+
+/* All normal-view UI now lives in the sidebar; only the XR fallback is in 3D. */
+function buildInWorldPanels () {
+  const byId = id => document.getElementById(id);
+
+  refs.factCard = byId('factPanel');
+  refs.factBody = byId('factText');
+  refs.factName = byId('factName');
+  refs.factDistance = byId('factDistance');
+  refs.factMoons = byId('factMoons');
+  refs.factKnown = byId('factKnown');
+
+  refs.caption = byId('captionPanel');
+  refs.captionText = byId('captionText');
+  refs.engineStatus = byId('engineStatus');
+  refs.notice = byId('noticePanel');
+
+  refs.quizButtons = byId('quizOptions');
+  refs.quizQuestion = byId('quizQuestion');
+  refs.quizFeedback = byId('quizFeedback');
+  refs.quizStep = byId('quizStep');
+  refs.quizProgressBar = byId('quizProgressBar');
+  refs.summary = byId('summaryPanel');
+  refs.summaryNums = byId('summaryNums');
+  refs.summaryTip = byId('summaryTip');
+  refs.sumValues = [byId('sumValue1'), byId('sumValue2'), byId('sumValue3')];
+  refs.sumLabels = [byId('sumLabel1'), byId('sumLabel2'), byId('sumLabel3')];
+  refs.switchBtn = byId('switchModeBtn');
+  refs.langBtn = byId('langBtn');
+  refs.xrPanel = byId('xrPanel');
+  refs.pauseBtn = byId('pauseOrbitsBtn');
+  refs.resetBtn = byId('resetViewBtn');
+  refs.proactiveToggle = byId('proactiveToggle');
+  refs.voiceSelect = byId('voiceSelect');
+
+  setVisible(refs.factCard, false);
+  setVisible(refs.caption, false);
+  setVisible(refs.notice, false);
+  setVisible(refs.summary, false);
+  setText(refs.engineStatus, state.mode === 'ai' && state.geminiKey ? 'Live Gemini' : 'Offline');
+  setText(refs.quizQuestion, 'Press Start Quiz to begin.');
+  setText(refs.quizStep, 'Question 0 of 5');
+  if (refs.quizProgressBar) refs.quizProgressBar.style.width = '0%';
+  updateInsecureNotice();
+  updateModelFooter();
+  updateModeUI();
+  refreshVoiceOptions();
+  showTab('ask');
+
+  byId('modeAI').addEventListener('click', () => {
+    if (state.mode !== 'ai') switchMode();
+  });
+  byId('modeBase').addEventListener('click', () => {
+    if (state.mode !== 'baseline') switchMode();
+  });
+
+  createStartQuizButton();
+  SIDEBAR_QUICK_QUESTIONS.forEach(q => {
+    const chip = makeButton(byId('quickChips'), q, [0, 0, 0],
+      () => askQuestion(q, 'quick-chip'), {kind:'secondary'});
+    chip.title = q;
+  });
+
+  refs.pauseBtn.addEventListener('click', toggleOrbits);
+  refs.resetBtn.addEventListener('click', resetView);
+  refs.proactiveToggle.addEventListener('change', e => {
+    state.proactiveEnabled = !!e.target.checked;
+  });
+  if (refs.voiceSelect) {
+    refs.voiceSelect.addEventListener('change', e => {
+      state.voiceSelections[state.lang] = e.target.value;
+      setMicStatus('Voice set to ' + (e.target.selectedOptions[0]?.textContent || 'selected'));
+    });
+  }
+  byId('stopSpeakBtn').addEventListener('click', () => stopSpeaking());
+  byId('speedSlider').addEventListener('input', e => {
+    state.rate = parseFloat(e.target.value);
+    byId('speedValue').textContent = state.rate.toFixed(1) + 'x';
+  });
+  byId('returnOrbitBtn').addEventListener('click', () => returnPlanet());
+  byId('downloadCsvBtn').addEventListener('click', downloadCSV);
+  byId('downloadJsonBtn').addEventListener('click', downloadJSON);
+  byId('switchModeBtn').addEventListener('click', switchMode);
+  byId('newSessionBtn').addEventListener('click', newSession);
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => showTab(btn.dataset.tab));
+  });
+
+  /* Minimal WebXR fallback: Mic and Quiz only; hidden on laptop. */
+  makeButton(refs.xrPanel, 'MIC', [0, 0.18, 0.06], () => toggleMic(),
+    {w:0.72, h:0.16, textWidth:0.66, wrap:12, color:'#155f76'});
+  makeButton(refs.xrPanel, 'QUIZ', [0, -0.14, 0.06], () => startQuiz(),
+    {w:0.72, h:0.16, textWidth:0.66, wrap:12, color:'#2b6f52'});
+  setVisible(refs.xrPanel, false);
+}
+
+function showNotice (text, ms) {
+  if (!refs.notice) return;
+  setText(refs.notice, text);
+  setVisible(refs.notice, true);
+  later(() => setVisible(refs.notice, false), ms || 6000);
+}
+
+/* Screen-space overlap check from the current camera, used for verification. */
+function checkPlanetOverlap () {
+  const cam = refs.camera && refs.camera.getObject3D('camera');
+  if (!cam) return {bodies:[], overlaps:[]};
+  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+  const bodies = PLANETS.map(p => {
+    const pe = planetEls[p.id];
+    if (!pe) return null;
+    const center = worldPos(pe.root);
+    const ndc = center.clone().project(cam);
+    const edge = center.clone().add(right.clone().multiplyScalar(pe.radius)).project(cam);
+    return {
+      id:p.id, name:p.name,
+      x:+ndc.x.toFixed(3), y:+ndc.y.toFixed(3),
+      radius:+Math.abs(edge.x - ndc.x).toFixed(3)
+    };
+  }).filter(Boolean);
+  const overlaps = [];
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j];
+      const gap = Math.hypot(a.x - b.x, a.y - b.y) - (a.radius + b.radius);
+      if (gap < 0) overlaps.push(a.name + ' / ' + b.name);
+    }
+  }
+  const result = {bodies, overlaps, clear:overlaps.length === 0};
+  return result;
+}
+window.checkPlanetOverlap = checkPlanetOverlap;
+
+/* Prints every world position to the console (and exposes them for checks). */
+function printWorldPositions () {
+  const p = el => {
+    if (!el) return null;
+    const v = worldPos(el);
+    return {x:+v.x.toFixed(2), y:+v.y.toFixed(2), z:+v.z.toFixed(2)};
+  };
+  const out = {camera:p(refs.camera), teacher:p(refs.teacher)};
+  PLANETS.forEach(planet => { out[planet.name] = p(planetEls[planet.id] && planetEls[planet.id].root); });
+  out.planetEarth = out.Earth;   // keep the old console hook working
+  console.log('[WORLD POSITIONS]', out);
+  console.log('[OVERLAP CHECK]', checkPlanetOverlap());
+  window.__worldPositions = out;
+  return out;
+}
+window.printWorldPositions = printWorldPositions;
+
+/* Cache entities once the scene is loaded, then build the world. */
+function onSceneLoaded () {
+  const byId = id => document.getElementById(id);
+  ['scene','rig','camera','stars','orbitRings','planetsRoot','teacher','teacherBody',
+   'teacherHead','armR','handTip','eyeL','eyeR','mouth','statusIcon','statusRing','statusDot',
+   'earIcon','thinkDots','beam','teleportMarker','rightHand','leftHand'].forEach(id => { refs[id] = byId(id); });
+
+  buildStars();
+  buildOrbits();
+  buildPlanets();
+  buildInWorldPanels();
+  wireControllers();
+  setCameraView();
+  window.addEventListener('resize', resizeScene);
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeScene).observe(document.getElementById('sceneHost'));
+  }
+  resizeScene();
+  later(printWorldPositions, 700);
+  state.ready = true;
+  const btnAI = document.getElementById('btnAI');
+  const btnBase = document.getElementById('btnBase');
+  btnAI.disabled = false; btnBase.disabled = false;
+  document.getElementById('loadStatus').textContent =
+    window.isSecureContext ? 'Ready. Headphones recommended.' : 'Ready — HTTPS is needed for mic / WebXR.';
+}
+
+/* =====================================================================
+   6. MS. NOVA — presence, states and pointing
+   ===================================================================== */
+const nova = {
+  phase:'idle',          // idle | walk | point | speak
+  phaseUntil:0,
+  targetPos:null,   // created in initApp() once THREE is available
+  targetYaw:0,
+  pointId:null,
+  onArrive:null,
+  blinkAt:0,
+  nodUntil:0
+};
+const STATE_STYLE = {
+  idle:     {label:'IDLE',      color:'#48e0d0'},
+  listening:{label:'LISTENING', color:'#79f28c'},
+  thinking: {label:'THINKING',  color:'#ffd36b'},
+  speaking: {label:'SPEAKING',  color:'#ff9de0'}
+};
+function setTeacherState (s) {
+  state.teacherState = s;
+  const style = STATE_STYLE[s];
+  if (refs.statusRing) refs.statusRing.setAttribute('color', style.color);
+  if (refs.statusDot) refs.statusDot.setAttribute('color', style.color);
+  setVisible(refs.earIcon, s === 'listening');
+  setVisible(refs.thinkDots, s === 'thinking');
+}
+function highlightPlanet (id) {
+  PLANETS.forEach(p => {
+    const e = planetEls[p.id];
+    if (e) setVisible(e.halo, p.id === id);
+  });
+}
+function clearHighlight () { highlightPlanet(null); }
+function beamTo (id) {
+  const p = planetEls[id];
+  if (!p || !refs.beam) return;
+  const from = worldPos(refs.handTip);
+  const to = worldPos(p.root);
+  const dir = to.clone().sub(from);
+  const dist = dir.length();
+  refs.beam.object3D.position.copy(from.clone().add(to).multiplyScalar(0.5));
+  refs.beam.object3D.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0), dir.normalize());
+  refs.beam.setAttribute('scale', '1 ' + dist.toFixed(2) + ' 1');
+  setVisible(refs.beam, true);
+  highlightPlanet(id);
+  later(() => setVisible(refs.beam, false), state.reduced ? 500 : 1300);
+}
+/* She walks toward the planet, turns, raises her arm and points, then
+   turns back to the user to speak. With reduced motion she stays put. */
+function teacherPointAndSay (id, text) {
+  if (state.mode !== 'ai') return;
+  setTeacherState('thinking');
+  if (state.reduced) {
+    highlightPlanet(id);
+    speak(text);
+    return;
+  }
+  const p = planetEls[id];
+  if (!p) { speak(text); return; }
+  /* She stays at her front-left station so she never walks in front of a planet. */
+  const t = worldPos(refs.teacher);
+  nova.targetPos.copy(t);
+  nova.phase = 'point';
+  nova.pointId = id;
+  nova.phaseUntil = performance.now() + 1150;
+  nova.targetYaw = angleTo(t, worldPos(p.root));
+  refs.armR.object3D.rotation.x = -1.15;
+  beamTo(id);
+  later(() => {
+    if (state.mode !== 'ai' || nova.phase !== 'point') { speak(text); return; }
+    nova.phase = 'speak';
+    nova.phaseUntil = performance.now() + 2600;
+    refs.armR.object3D.rotation.x = 0;
+    speak(text);
+    later(clearHighlight, 2600);
+  }, state.reduced ? 300 : 1150);
+  return nova;
+}
+function teacherNod () {
+  if (state.mode !== 'ai' || state.reduced) return;
+  nova.nodUntil = performance.now() + 700;
+}
+function updateTeacher (dt, t) {
+  const el = refs.teacher;
+  if (!el || state.mode !== 'ai') return;
+  const o = el.object3D;
+  const k = clamp(dt / 1000 * 2.6, 0, 1);
+  if (nova.phase === 'walk') {
+    o.position.x = lerp(o.position.x, nova.targetPos.x, k);
+    o.position.z = lerp(o.position.z, nova.targetPos.z, k);
+  }
+  /* She always looks at the user's head while talking / listening. */
+  let yaw = nova.targetYaw;
+  if (nova.phase === 'speak' || state.teacherState === 'listening' ||
+      state.teacherState === 'thinking' || nova.phase === 'idle') {
+    yaw = angleTo(o.position, getCamPos());
+  }
+  o.rotation.y = lerpAngle(o.rotation.y * 180 / Math.PI, yaw, k) * Math.PI / 180;
+
+  /* Body language for the four states. */
+  const lean = state.teacherState === 'listening' ? 0.09 : 0;
+  refs.teacherBody.object3D.rotation.x = lerp(refs.teacherBody.object3D.rotation.x, lean, k);
+  if (!state.reduced) {
+    const breath = 1 + Math.sin(t / 900) * 0.016;
+    refs.teacherBody.object3D.scale.y = breath;
+  }
+  if (nova.nodUntil > performance.now()) {
+    refs.teacherHead.object3D.rotation.x = Math.sin(t / 55) * 0.16;
+  } else {
+    refs.teacherHead.object3D.rotation.x = lerp(refs.teacherHead.object3D.rotation.x, 0, k);
+  }
+  /* Head gaze: camera while talking, glance around while idle. */
+  if (state.teacherState === 'speaking' || state.teacherState === 'listening' ||
+      state.teacherState === 'thinking') {
+    refs.teacherHead.object3D.lookAt(getCamPos());
+    if (state.teacherState === 'thinking') refs.teacherHead.object3D.rotateZ(0.16);
+    const sc = state.teacherState === 'speaking' ? 1 + Math.abs(Math.sin(t / 95)) * 0.45 : 1;
+    refs.mouth.object3D.scale.y = sc;
+  } else {
+    const glance = state.reduced ? 0 : Math.sin(t / 2600) * 0.22;
+    refs.teacherHead.object3D.rotation.y = lerp(
+      refs.teacherHead.object3D.rotation.y, glance, k * 0.4);
+    refs.mouth.object3D.scale.y = 1;
+  }
+  /* Blink. */
+  if (t > nova.blinkAt) nova.blinkAt = t + 2600 + Math.random() * 1800;
+  const blink = (nova.blinkAt - t) < 110 ? 0.12 : 1;
+  refs.eyeL.object3D.scale.y = blink;
+  refs.eyeR.object3D.scale.y = blink;
+  /* State icon pulse. */
+  const pulse = state.reduced ? 1 : 1 + Math.sin(t / (state.teacherState === 'listening' ? 140 : 340)) * 0.12;
+  refs.statusIcon.object3D.scale.setScalar(pulse);
+  if (!state.reduced && refs.thinkDots.object3D.visible) {
+    Array.from(refs.thinkDots.children).forEach((d, i) => {
+      if (d.object3D && d.object3D.scale) {
+        d.object3D.scale.setScalar(0.7 + 0.35 * Math.sin(t / 170 + i * 0.8));
+      }
+    });
+  }
+  /* Captions and engine status are HTML now, so nothing follows her in 3D. */
+  if (nova.phase !== 'idle' && performance.now() > nova.phaseUntil && nova.phase !== 'point') {
+    nova.phase = 'idle';
+  }
+}
+
+/* =====================================================================
+   7. SPEECH — TTS with captions, Web Speech STT, push-to-talk, barge-in
+   ===================================================================== */
+const FEMALE_EN_NAMES = [
+  'Heera','Neerja','Zira','Aria','Jenny','Samantha',
+  'Google UK English Female','Google US English'
+];
+const FEMALE_HI_NAMES = ['Swara','Kalpana','Google हिन्दी'];
+function loadVoiceCache () {
+  try { voiceCache = speechSynthesis.getVoices() || []; }
+  catch (e) { voiceCache = []; }
+}
+function refreshVoices () {
+  loadVoiceCache();
+  if (refs.voiceSelect) refreshVoiceOptions();
+}
+function voiceFor (prefix) { return voiceCache.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)); }
+function namedVoice (names) {
+  for (const name of names) {
+    const found = voiceCache.find(v => v.name && v.name.toLowerCase().indexOf(name.toLowerCase()) !== -1);
+    if (found) return found;
+  }
+  return null;
+}
+/* Female English voice preference, then any female voice, then en-IN / en / English. */
+function pickEnglishVoice () {
+  if (!voiceCache.length) loadVoiceCache();
+  return namedVoice(FEMALE_EN_NAMES) ||
+         voiceCache.find(v => /female/i.test(v.name || '')) ||
+         voiceFor('en-in') || voiceFor('en-us') || voiceFor('en');
+}
+function pickHindiVoice () {
+  if (!voiceCache.length) loadVoiceCache();
+  return namedVoice(FEMALE_HI_NAMES) || voiceFor('hi');
+}
+function voiceValue (v) { return v ? (v.voiceURI || v.name) : ''; }
+function voiceFromValue (value) {
+  if (!value) return null;
+  return voiceCache.find(v => v.voiceURI === value || v.name === value) || null;
+}
+function preferredVoice () {
+  return state.lang === 'hi' ? (pickHindiVoice() || pickEnglishVoice()) : pickEnglishVoice();
+}
+function selectedVoice () {
+  return voiceFromValue(state.voiceSelections[state.lang]) || preferredVoice();
+}
+function voiceOptionsForLang () {
+  const english = voiceCache.filter(v => /^en/i.test(v.lang || ''));
+  const hindi = state.lang === 'hi' ? voiceCache.filter(v => /^hi/i.test(v.lang || '')) : [];
+  return english.concat(hindi);
+}
+function refreshVoiceOptions () {
+  const sel = refs.voiceSelect;
+  if (!sel) return;
+  const current = voiceFromValue(state.voiceSelections[state.lang]) || preferredVoice();
+  const keep = voiceValue(current);
+  sel.textContent = '';
+  voiceOptionsForLang().forEach(v => {
+    const option = document.createElement('option');
+    option.value = voiceValue(v);
+    option.textContent = v.name + ' (' + v.lang + ')';
+    sel.appendChild(option);
+  });
+  const hasKeep = Array.from(sel.options).some(o => o.value === keep);
+  sel.value = hasKeep ? keep : (sel.options.length ? sel.options[0].value : '');
+  state.voiceSelections[state.lang] = sel.value;
+}
+function setMicStatus (text) { if (dom.status) dom.status.textContent = text; }
+/* Chrome unlocks TTS only after a user gesture — called by the Start button. */
+function unlockAudio () {
+  try {
+    refreshVoices();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; u.rate = 10;
+    speechSynthesis.speak(u);
+    speechSynthesis.resume();
+  } catch (e) {}
+}
+function speak (text) {
+  if (!text) return;
+  setText(refs.captionText, text);
+  setVisible(refs.caption, true);
+  stopSpeaking(true);              // cancel any previous utterance first
+  state.speaking = true;
+  setSpeakingUI(true);
+  setTeacherState('speaking');
+  if (state.mode !== 'ai' || !('speechSynthesis' in window)) {
+    state.speaking = false;
+    setSpeakingUI(false);
+    later(() => setTeacherState('idle'), 3200);
+    return;
+  }
+  const token = ++state.speechToken;
+  const saved = voiceFromValue(state.voiceSelections[state.lang]);
+  const ev = saved || (state.lang === 'hi' ? (pickHindiVoice() || pickEnglishVoice()) : pickEnglishVoice());
+  if (!ev) {
+    /* Speak fallback: keep the caption and show a visible note. */
+    state.speaking = false;
+    setSpeakingUI(false);
+    setMicStatus('No voice available — caption only');
+    showNotice('No speech voice available — answers are shown as captions.');
+    later(() => { if (!state.capturable) setTeacherState('idle'); }, 3200);
+    return;
+  }
+  if (!saved) state.voiceSelections[state.lang] = voiceValue(ev);
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = state.rate;
+  utter.pitch = 1.1;
+  if (state.lang === 'hi') {
+    const hv = saved || pickHindiVoice();
+    if (hv) {
+      utter.voice = hv;
+      utter.lang = /^hi/i.test(hv.lang || '') ? 'hi-IN' : (hv.lang || 'en-IN');
+    } else {
+      utter.voice = ev; utter.lang = 'en-IN';
+      if (!state.hindiNoticeShown) {
+        state.hindiNoticeShown = true;
+        showNotice('No Hindi voice installed — Ms. Nova will speak English.');
+      }
+    }
+  } else {
+    utter.voice = ev;
+    utter.lang = ev.lang && ev.lang.toLowerCase().startsWith('en-us') ? 'en-US' : 'en-IN';
+  }
+  utter.onend = () => {
+    if (token !== state.speechToken) return;   // ignore a cancelled utterance
+    state.speaking = false;
+    setSpeakingUI(false);
+    if (state.handsFree && state.started) later(() => startVoiceCapture('hands-free'), 500);
+    else later(() => { if (!state.capturable) setTeacherState('idle'); }, 600);
+  };
+  utter.onerror = () => { state.speaking = false; setSpeakingUI(false); };
+  speechSynthesis.speak(utter);
+}
+function stopSpeaking (internal) {
+  state.speechToken++;                       // invalidate any pending onend handler
+  try { speechSynthesis.cancel(); } catch (e) {}
+  state.speaking = false;
+  setSpeakingUI(false);
+  if (!internal) setTeacherState('idle');
+}
+function micErrorText (code) {
+  if (insecureContext()) return insecureMessage();
+  if (code === 'not-allowed' || code === 'service-not-allowed') {
+    return 'Click the lock icon in the address bar, set Microphone to Allow, then reload.';
+  }
+  if (code === 'no-speech') return "Didn't hear anything, try again";
+  if (code === 'audio-capture') return 'No microphone found';
+  if (code === 'network') return 'Speech network error';
+  return 'Speech error: ' + (code || 'unknown');
+}
+/* Barge-in: starting to talk while she speaks cancels her utterance. */
+function startVoiceCapture (source) {
+  if (state.mode !== 'ai') return;
+  if (insecureContext()) {
+    const msg = insecureMessage();
+    updateInsecureNotice();
+    setMicStatus(msg);
+    return;
+  }
+  if (!state.voiceSupported) {
+    const msg = 'Speech recognition unavailable in this browser';
+    if (!state.srUnavailableNoticed) {
+      state.srUnavailableNoticed = true;
+      setMicStatus(msg); showNotice(msg + ' — use the ASK panel or quick questions.');
+    }
+    return;
+  }
+  if (state.speaking) stopSpeaking();          // barge-in
+  if (recognizer) { try { recognizer.abort(); } catch (e) {} recognizer = null; }
+  finalTranscript = '';
+  if (dom.transcript) dom.transcript.textContent = '';
+  state.micListening = true;
+  if (dom.mic) dom.mic.textContent = 'Stop mic';
+  setMicStatus('Listening...');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognizer = new SR();
+  recognizer.lang = state.lang === 'hi' ? 'hi-IN' : 'en-IN';
+  recognizer.continuous = true;
+  recognizer.interimResults = true;
+  recognizer.onstart = () => {
+    state.capturable = true;
+    setTeacherState('listening');
+    state.lastInteraction = performance.now();
+  };
+  recognizer.onresult = e => {
+    let finalText = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + ' ';
+      else interim += r[0].transcript;
+    }
+    finalTranscript += finalText;
+    const live = (interim || finalTranscript).trim();
+    if (live) {
+      setText(refs.captionText, 'Listening: ' + live);
+      setVisible(refs.caption, true);
+      if (dom.transcript) dom.transcript.textContent = 'Heard: ' + live;
+      setMicStatus('Listening... ' + live.slice(0, 60));
+    }
+    state.lastInteraction = performance.now();
+  };
+  recognizer.onerror = e => {
+    const msg = micErrorText(e.error);
+    logEvent('speech_error', (e.error || 'unknown') + ' [' + source + ']');
+    setMicStatus(msg); showNotice(msg);
+    state.micListening = false;
+    if (dom.mic) dom.mic.textContent = 'Mic';
+  };
+  recognizer.onend = () => {
+    state.capturable = false;
+    state.micListening = false;
+    if (dom.mic) dom.mic.textContent = 'Mic';
+    const text = finalTranscript.trim();
+    if (text) {
+      setMicStatus('Heard: ' + text.slice(0, 70));
+      askQuestion(text, 'voice');
+      later(() => { if (state.asking) setMicStatus('Thinking…'); }, 1800);
+    } else {
+      if (!state.speaking) setTeacherState('idle');
+      if (dom.status && dom.status.textContent.indexOf('Listening') === 0) setMicStatus('Ready');
+    }
+    recognizer = null;
+  };
+  try { recognizer.start(); } catch (e) {
+    logEvent('speech_error', 'start failed');
+    setMicStatus('Microphone could not start');
+    state.micListening = false;
+  }
+}
+function stopVoiceCapture () {
+  if (recognizer) { try { recognizer.stop(); } catch (e) {} }
+}
+function toggleMic () {
+  if (state.micListening) { stopVoiceCapture(); setMicStatus('Stopping...'); }
+  else startVoiceCapture('mic-button');
+}
+
+/* =====================================================================
+   8. ANSWER ENGINES — model discovery, Gemini JSON, timeout, offline fallback
+   ===================================================================== */
+function apiError (status, name) {
+  const e = new Error('HTTP ' + status);
+  e.status = status;
+  if (name) e.name = name;
+  return e;
+}
+/* Named, key-free messages for the status line. */
+function apiErrorText (err) {
+  if (!err) return 'No internet';
+  if (err.status === 400 || err.name === 'BadJSON') return 'Bad request';
+  if (err.status === 401 || err.status === 403) return 'API key rejected';
+  if (err.status === 404) return 'Model not found, trying another';
+  if (err.status === 429) return 'Rate limit reached, using offline teacher for now';
+  if (err.name === 'AbortError' || err instanceof TypeError) return 'No internet';
+  return 'No internet';
+}
+/* The key travels only in x-goog-api-key, never in the URL. */
+function fetchJson (url, options) {
+  const ctrl = ('AbortController' in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS) : null;
+  const opts = Object.assign({}, options || {});
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).then(r => {
+    if (timer) clearTimeout(timer);
+    if (!r.ok) throw apiError(r.status);   // never read/echo response bodies
+    return r.json();
+  }).catch(err => {
+    if (timer) clearTimeout(timer);
+    if (err && err.name === 'AbortError') throw apiError(0, 'AbortError');
+    throw err;
+  });
+}
+const modelId = m => String((m && m.name) || '').replace(/^models\//, '');
+function canGenerate (m) {
+  return !!(m && Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.indexOf('generateContent') !== -1);
+}
+/* Only text-capable flash models can return Ms. Nova's JSON answer. */
+function isTextFlashId (id) {
+  const s = String(id).toLowerCase();
+  return /flash/.test(s) && !/(tts|image|omni|latest)/.test(s);
+}
+/* Prefer stable, lite, newer flash models: fast enough for the 12s timeout. */
+function flashScore (id) {
+  const s = String(id).toLowerCase();
+  const ver = s.match(/\d+(?:\.\d+)?/);
+  return (/\/preview/.test(s) ? 100 : 0) - (/\blite\b/.test(s) ? 20 : 0) -
+         (ver ? parseFloat(ver[0]) * 10 : 0);
+}
+function rememberModels (models) {
+  const usable = models.filter(canGenerate);
+  state.flashModels = usable.map(modelId).filter(isTextFlashId)
+    .sort((a, b) => flashScore(a) - flashScore(b));
+  const chosen = usable.find(m => modelId(m) === GEMINI_MODEL);
+  state.activeModel = chosen ? GEMINI_MODEL : (state.flashModels[0] || GEMINI_MODEL);
+  state.geminiModelReady = true;
+  state.modelCheckFailed = false;
+  return state.activeModel;
+}
+/* ListModels runs once per key. A start-screen key triggers it later if needed. */
+function ensureGeminiModel () {
+  const key = String(state.geminiKey || window.GEMINI_KEY || '').trim();
+  if (!key) return Promise.reject(apiError(0, 'NoKey'));
+  if (state.modelCheckPromise && state.modelCheckKey === key) return state.modelCheckPromise;
+  state.modelCheckKey = key;
+  state.geminiModelReady = false;
+  state.flashModels = [];
+  state.modelBlacklist = [];
+  state.modelCheckPromise = fetchJson(GEMINI_MODELS_URL, {
+    headers:{'x-goog-api-key':key}
+  }).then(data => {
+    const model = rememberModels(Array.isArray(data.models) ? data.models : []);
+    if (state.sessionStart) logEvent('gemini_model', 'Using ' + model);
+    if (state.mode === 'ai' && state.geminiKey) {
+      setMicStatus('Ready');
+      setText(refs.engineStatus, 'Live Gemini');
+    }
+    updateModelFooter();
+    return model;
+  }).catch(err => {
+    state.modelCheckFailed = true;
+    const msg = apiErrorText(err);
+    setMicStatus(msg); showNotice(msg + ' — using offline teacher.', 7000);
+    if (state.sessionStart) logEvent('gemini_error', msg + ' [list-models]');
+    throw err;
+  });
+  return state.modelCheckPromise;
+}
+function alternateFlashModel () {
+  return state.flashModels.find(id => id !== state.activeModel &&
+    state.modelBlacklist.indexOf(id) === -1) || '';
+}
+function geminiPrompt (question) {
+  /* Last 4 turns are supplied as context so follow-ups work. */
+  const turns = state.conversation.slice();
+  const last = turns[turns.length - 1];
+  if (last && last.role === 'user' && last.text === question) turns.pop();
+  const recent = turns.slice(-4)
+    .map(m => (m.role === 'user' ? 'Student: ' : 'Ms. Nova: ') + m.text).join('\n');
+  return 'You are Ms. Nova, a friendly school teacher in a VR Solar System classroom. ' +
+    'You may answer ANY question about the Solar System, space, or astronomy in ONE or TWO ' +
+    'short, simple, factual sentences, warm and encouraging. If the question is unrelated ' +
+    'to space, politely steer the student back to the Solar System. ' +
+    'Objects in the room: sun, mercury, venus, earth, mars, jupiter, saturn, uranus, neptune. ' +
+    'Reply ONLY as JSON of this exact shape: ' +
+    '{"answer":"...","pointAt":"<sun|mercury|venus|earth|mars|jupiter|saturn|uranus|neptune>",' +
+    '"action":"none|bring_closer|show_orbit|challenge"}\n' +
+    'Recent conversation:\n' + (recent || '(none)') + '\nStudent now asks: ' + question;
+}
+function cleanGeminiJson (text) {
+  /* responseMimeType keeps it JSON, but still strip markdown fences defensively. */
+  let s = String(text || '').trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  const match = s.match(/\{[\s\S]*\}/);
+  return match ? match[0] : s;
+}
+function postGenerate (model, q) {
+  const payload = {
+    contents:[{parts:[{text:geminiPrompt(q)}]}],
+    generationConfig:{
+      temperature:0.4, maxOutputTokens:400, responseMimeType:'application/json'
+    }
+  };
+  return fetchJson('https://generativelanguage.googleapis.com/v1beta/models/' +
+    model + ':generateContent', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':state.geminiKey},
+      body:JSON.stringify(payload)
+    }).then(data => {
+      const c = data.candidates && data.candidates[0];
+      const text = c && c.content && c.content.parts && c.content.parts[0]
+        ? c.content.parts[0].text : '';
+      let obj;
+      try { obj = JSON.parse(cleanGeminiJson(text)); }
+      catch (e) { throw apiError(0, 'BadJSON'); }
+      const action = ['none','bring_closer','show_orbit','challenge'].includes(obj.action)
+        ? obj.action : 'none';
+      if (typeof obj.answer !== 'string' || !obj.answer.trim() || !PLANET_BY_ID(obj.pointAt)) {
+        throw apiError(0, 'BadJSON');
+      }
+      return {answer:obj.answer.trim(), pointAt:obj.pointAt, action:action,
+              source:'gemini', model:model};
+    });
+}
+function geminiAnswer (q, attempt) {
+  attempt = attempt || 0;
+  return ensureGeminiModel()
+    .then(() => postGenerate(state.activeModel, q))
+    .catch(err => {
+      const msg = apiErrorText(err);
+      /* A listed model can still be retired for new keys (404) or reject
+         text output (400). Move to the next text-capable flash model. */
+      if ((err && (err.status === 404 || err.status === 400)) && attempt < 8) {
+        setMicStatus(msg);
+        if (state.modelBlacklist.indexOf(state.activeModel) === -1) {
+          state.modelBlacklist.push(state.activeModel);
+        }
+        const alt = alternateFlashModel();
+        if (alt) {
+          state.activeModel = alt;
+          if (state.sessionStart) logEvent('gemini_model', msg + ' — trying ' + alt);
+          return geminiAnswer(q, attempt + 1);
+        }
+      }
+      throw err;
+    });
+}
+/* Offline teacher — reused from the previous project (plus an action field). */
+function offlineAnswer (q) {
+  const lower = (' ' + q.toLowerCase() + ' ');
+  const has = (...terms) => terms.some(t => lower.includes(' ' + t + ' '));
+  if (has('moon','moons')) {
+    const named = PLANETS.find(p => lower.includes(' ' + p.id + ' '));
+    return {answer:MOON_FACTS[named?.id || 'earth'], pointAt:named?.id || 'earth', action:'none', source:'offline'};
+  }
+  if (has('biggest','largest')) return {answer:'Jupiter is the biggest planet.', pointAt:'jupiter', action:'none', source:'offline'};
+  if (has('smallest')) return {answer:'Mercury is the smallest planet.', pointAt:'mercury', action:'none', source:'offline'};
+  if (has('ring')) return {answer:'Saturn is famous for its rings.', pointAt:'saturn', action:'none', source:'offline'};
+  if (has('red','mars')) return {answer:'Mars is the Red Planet.', pointAt:'mars', action:'none', source:'offline'};
+  if (has('hottest','venus')) return {answer:'Venus is the hottest planet.', pointAt:'venus', action:'none', source:'offline'};
+  if (has('closest','mercury')) return {answer:'Mercury is the closest planet to the Sun.', pointAt:'mercury', action:'none', source:'offline'};
+  if (has('farthest','neptune')) return {answer:'Neptune is the farthest planet from the Sun.', pointAt:'neptune', action:'none', source:'offline'};
+  const rnd = PLANETS[Math.floor(Math.random() * PLANETS.length)];
+  return {answer:rnd.fact, pointAt:rnd.id, action:'none', source:'offline'};
+}
+
+/* ------------------------ question flow ------------------------------ */
+/* Send can never stay disabled longer than 15 seconds. */
+function setAnswering (on) {
+  state.asking = on;
+  if (dom.send) dom.send.disabled = on;
+  if (sendWatchdog) clearTimeout(sendWatchdog);
+  sendWatchdog = null;
+  if (on) {
+    sendWatchdog = setTimeout(() => {
+      if (state.asking) {
+        state.asking = false;
+        if (dom.send) dom.send.disabled = false;
+        setMicStatus('Answer timed out — try again');
+        showNotice('Answer timed out — try again.');
+      }
+      sendWatchdog = null;
+    }, 15000);
+  }
+}
+function askQuestion (text, method) {
+  text = String(text || '').trim();
+  if (!text || state.mode !== 'ai' || state.asking || !state.started) return;
+  showTab('ask');
+  setAnswering(true);
+  state.questions++;
+  state.lastInteraction = performance.now();
+  const t = performance.now();
+  if (state.lastQTime) state.pauses.push(Math.round((t - state.lastQTime) / 1000));
+  state.lastQTime = t;
+  logEvent('question', '[' + method + '] ' + text);
+  state.conversation.push({role:'user', text:text});
+  setTeacherState('thinking');
+  setText(refs.captionText, 'Thinking…');
+  setVisible(refs.caption, true);
+  setMicStatus('Thinking…');
+
+  const finish = res => {
+    setAnswering(false);
+    state.explored[res.pointAt] = true;
+    state.engine = res.source === 'gemini' ? 'live' : (res.source === 'offline-fallback' ? 'fallback' : 'offline');
+    setText(refs.engineStatus, res.source === 'gemini' ? 'Live Gemini' : 'Offline teacher');
+    if (res.source === 'gemini') setMicStatus('Ready');
+    updateModelFooter();
+    state.conversation.push({role:'model', text:res.answer});
+    if (state.conversation.length > 8) state.conversation.splice(0, state.conversation.length - 8);
+    const engineTag = res.source === 'gemini'
+      ? 'gemini:' + (res.model || state.activeModel) : res.source;
+    logEvent('answer', '(' + engineTag + ') ' + res.answer + ' -> ' + res.pointAt + ' [' + res.action + ']');
+    state.lastAnswerAt = performance.now();
+    teacherPointAndSay(res.pointAt, res.answer);
+    applyAction(res);
+    if (!state.challenge && state.questions % 2 === 0) {
+      later(() => { if (!state.speaking) createChallenge(); }, 9000);
+    }
+  };
+  if (state.geminiKey) {
+    geminiAnswer(text).then(finish).catch(err => {
+      const msg = apiErrorText(err);       // named only; never the key or raw body
+      setMicStatus(msg); showNotice(msg + ' — using offline teacher.', 7000);
+      console.warn('Gemini failed: ' + msg);
+      logEvent('gemini_error', msg + ' [generate]');
+      const fb = offlineAnswer(text);
+      fb.source = 'offline-fallback';
+      state.engine = 'fallback';
+      setText(refs.engineStatus, 'Offline teacher');
+      finish(fb);
+    });
+  } else {
+    finish(offlineAnswer(text));
+  }
+}
+function applyAction (res) {
+  if (res.action === 'bring_closer') later(() => pickUp(res.pointAt, 'ai-action'), 1400);
+  if (res.action === 'show_orbit') {
+    const ring = document.getElementById('orbit-' + res.pointAt);
+    if (ring) later(() => {
+      ring.setAttribute('material', 'color', '#ffd36b');
+      later(() => ring.setAttribute('material', 'color', '#4f86a6'), 3500);
+    }, 1000);
+    highlightPlanet(res.pointAt);
+  }
+  if (res.action === 'challenge') later(createChallenge, 4200);
+}
+
+/* =====================================================================
+   9. "YOUR TURN" — physically hand a planet to Ms. Nova
+   ===================================================================== */
+function createChallenge () {
+  if (state.mode !== 'ai') return;
+  /* Never interrupt an answer or its caption with "Your turn". */
+  if (state.challenge || state.quizActive || state.asking || state.speaking ||
+      performance.now() - (state.lastAnswerAt || 0) < 8000) {
+    later(createChallenge, 2500);
+    return;
+  }
+  const pool = CHALLENGES.filter(c => Math.abs(c.level - state.challengeLevel) <= 1);
+  const fresh = pool.filter(c => !state.explored[c.target]);
+  const list = fresh.length ? fresh : pool;
+  const c = list[Math.floor(Math.random() * list.length)];
+  state.challenge = c;
+  state.challengeFails = 0;
+  setTeacherState('speaking');
+  speak('Your turn! ' + c.text + ' Point at me to hand it over.');
+}
+function evaluateHandoff (via) {
+  if (!state.challenge || !state.heldId) return;
+  if (performance.now() - (state.lastHandoff || 0) < 2200) return;
+  state.lastHandoff = performance.now();
+  const c = state.challenge;
+  const success = state.heldId === c.target;
+  logEvent('your_turn_attempt', (success ? 'success' : 'fail') + ' [' + via + '] ' +
+    PLANET_BY_ID(state.heldId).name + ' / target ' + c.target);
+  if (success) {
+    const e = planetEls[state.heldId];
+    e.halo.setAttribute('color', '#7dff9e');
+    setVisible(e.halo, true);
+    speak('Wonderful! You found ' + PLANET_BY_ID(c.target).name + '. Well done!');
+    state.challengeLevel = clamp(state.challengeLevel + 1, 1, 3);
+    state.challenge = null;
+    later(() => { e.halo.setAttribute('color', '#ffd36b'); returnPlanet(); }, 2200);
+  } else {
+    state.challengeFails++;
+    if (state.challengeFails >= 2) {
+      speak('Let me make it easier. ' + c.easy + ' Difficulty adjusted.');
+      state.challengeLevel = clamp(state.challengeLevel - 1, 1, 3);
+    } else {
+      speak('Good try! Here is a hint. ' + c.hint);
+    }
+  }
+}
+
+/* =====================================================================
+   10. PROACTIVE BEHAVIOUR — gaze dwell, silence, unexplored steering
+   ===================================================================== */
+function currentGazeId () {
+  if (state.heldId) return state.heldId;
+  const rays = [refs.scene.components.raycaster, refs.rightHand.components.raycaster,
+                refs.leftHand.components.raycaster, state.gazeCursor && state.gazeCursor.components.raycaster];
+  for (const rc of rays) {
+    if (!rc || !rc.intersectedEls) continue;
+    for (const el of rc.intersectedEls) {
+      if (el.dataset && el.dataset.planet) return el.dataset.planet;
+    }
+  }
+  return null;
+}
+function doProactive (kind, p) {
+  if (state.mode !== 'ai' || state.quizActive || state.speaking || state.asking) return;
+  state.lastPrompt = performance.now();
+  logEvent('proactive_prompt_triggered', kind + ' [' + p.id + ']');
+  state.proactiveAsked[p.id] = true;
+  state.proactiveCount++;
+  teacherPointAndSay(p.id,
+    'Want to explore ' + p.name + ' next? Click it, or ask me about it.');
+}
+
+/* =====================================================================
+   11. PICK UP AND INSPECT — click / trigger toggles; long hold releases
+   ===================================================================== */
+function updateFactCard (id, via) {
+  const p = PLANET_BY_ID(id);
+  const info = PLANET_INFO[p.id] || {};
+  if (via !== 'ai-action') showTab('planet');  // keep ASK open for Gemini answers
+  setText(refs.factName, p.name);
+  setText(refs.factBody, p.short);
+  setText(refs.factDistance, info.distance || '—');
+  setText(refs.factMoons, info.moons || MOON_FACTS[p.id] || '—');
+  setText(refs.factKnown, info.knownFor || p.fact);
+  setVisible(refs.factCard, true);
+}
+function pickUp (id, via) {
+  const p = planetEls[id];
+  if (!p || state.heldId === id) return;
+  if (state.heldId) returnPlanet();
+  state.heldId = id;
+  state.heldAngle = p.angle;
+  state.heldAt = performance.now();
+  state.explored[id] = true;
+  state.clicks++;
+  state.lastInteraction = performance.now();
+  logEvent('planet_pickup', '[' + via + '] ' + PLANET_BY_ID(id).name);
+  setVisible(p.halo, true);
+  updateFactCard(id, via);
+  if (state.mode === 'ai') {
+    teacherNod();
+    /* AI actions must not interrupt Ms. Nova's answer caption. */
+    if (!state.challenge && via !== 'ai-action') {
+      later(() => speak('Great choice! This is ' + PLANET_BY_ID(id).name + '.'), 500);
+    }
+  }
+}
+function returnPlanet () {
+  if (!state.heldId) return;
+  const p = planetEls[state.heldId];
+  p.root.setAttribute('scale', '1 1 1');
+  setVisible(p.halo, false);
+  state.heldId = null;
+  setVisible(refs.factCard, false);
+}
+function onPlanetClick (id) {
+  if (!state.started) return;
+  state.lastInteraction = performance.now();
+  if (state.mode === 'baseline') {
+    state.clicks++;
+    state.explored[id] = true;
+    logEvent('planet_pickup', '[baseline] ' + PLANET_BY_ID(id).name);
+    if (state.baselineCardId && state.baselineCardId !== id) {
+      setVisible(planetEls[state.baselineCardId].halo, false);
+    }
+    state.baselineCardId = id;
+    setVisible(planetEls[id].halo, true);
+    updateFactCard(id);
+    return;
+  }
+  if (state.heldId === id) returnPlanet();
+  else pickUp(id, '3d');
+}
+
+/* =====================================================================
+   12. QUIZ ON THE WALL — four 3D answer buttons
+   ===================================================================== */
+function clearQuizButtons () {
+  while (refs.quizButtons.firstChild) refs.quizButtons.removeChild(refs.quizButtons.firstChild);
+}
+function shuffleList (list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = out[i]; out[i] = out[j]; out[j] = t;
+  }
+  return out;
+}
+function shuffledQuestion (q) {
+  const choices = shuffleList(q.options.map((text, i) => ({text, correct:i === q.answer})));
+  return {
+    id:q.id, difficulty:q.difficulty, q:q.q, planet:q.planet,
+    options:choices.map(c => c.text),
+    answer:choices.findIndex(c => c.correct)
+  };
+}
+function chooseQuizQuestions (difficulty, count, avoidIds) {
+  const all = QUIZ_BANK.filter(q => q.difficulty === difficulty);
+  const fresh = all.filter(q => avoidIds.indexOf(q.id) === -1);
+  const pool = fresh.length >= count ? fresh : all;
+  return shuffleList(pool).slice(0, count);
+}
+function buildQuizSet () {
+  /* Remember the previous quiz before replacing it. */
+  state.previousQuizIds = state.quizQuestions.map(q => q.id);
+  const picked = chooseQuizQuestions('easy', 3, state.previousQuizIds)
+    .concat(chooseQuizQuestions('medium', 2, state.previousQuizIds));
+  return shuffleList(picked).map(shuffledQuestion);
+}
+function startQuiz () {
+  if (state.quizActive || !state.started) return;
+  showTab('quiz');
+  state.quizActive = true;
+  state.quizIdx = 0;
+  state.quizScore = 0;
+  state.quizQuestions = buildQuizSet();
+  setVisible(refs.summary, false);
+  setVisible(refs.startQuizBtn, false);
+  setText(refs.quizFeedback, '');
+  if (refs.quizFeedback) refs.quizFeedback.classList.remove('wrong');
+  renderQuiz();
+}
+function renderQuiz () {
+  clearQuizButtons();
+  state.quizAnswered = false;
+  if (state.quizIdx >= state.quizQuestions.length) { finishQuiz(); return; }
+  const q = state.quizQuestions[state.quizIdx];
+  setText(refs.quizStep, 'Question ' + (state.quizIdx + 1) + ' of 5');
+  if (refs.quizProgressBar) {
+    refs.quizProgressBar.style.width = ((state.quizIdx + 1) / 5 * 100).toFixed(0) + '%';
+  }
+  setText(refs.quizQuestion, q.q);
+  setText(refs.quizFeedback, '');
+  if (refs.quizFeedback) refs.quizFeedback.classList.remove('wrong');
+  q.options.forEach((opt, i) => {
+    const button = makeButton(refs.quizButtons, opt, [0, 0, 0],
+      () => answerQuiz(i), {kind:'secondary'});
+    button.dataset.optionIndex = String(i);
+  });
+  if (state.mode === 'ai') speak(q.q);
+}
+function answerQuiz (i) {
+  if (state.quizAnswered) return;
+  state.quizAnswered = true;
+  const q = state.quizQuestions[state.quizIdx];
+  const correct = i === q.answer;
+  if (correct) state.quizScore++;
+  state.lastInteraction = performance.now();
+  logEvent('quiz_answer', q.id + ' Q' + (state.quizIdx + 1) + ' [' + q.difficulty + '] ' +
+    (correct ? 'correct' : 'wrong') + ' (' + q.options[i] + ')');
+  setText(refs.quizFeedback, correct ? 'Correct — ' + q.options[q.answer] + '!'
+                                     : 'The answer is ' + q.options[q.answer] + '.');
+  if (refs.quizFeedback) refs.quizFeedback.classList.toggle('wrong', !correct);
+  Array.from(refs.quizButtons.children).forEach(button => {
+    const n = Number(button.dataset.optionIndex);
+    if (n === q.answer) button.classList.add('correct');
+    else if (n === i) button.classList.add('wrong');
+    button.disabled = true;
+  });
+  if (state.mode === 'ai') {
+    teacherPointAndSay(q.planet, correct ? 'Correct! Well done.' : 'The answer is ' + q.options[q.answer] + '.');
+  }
+  state.quizIdx++;
+  later(renderQuiz, 1900);
+}
+function finishQuiz () {
+  state.quizActive = false;
+  logEvent('quiz_complete', 'Score ' + state.quizScore + '/5');
+  setText(refs.quizQuestion, 'Quiz complete!');
+  if (refs.quizStep) setText(refs.quizStep, 'Quiz complete');
+  if (refs.quizProgressBar) refs.quizProgressBar.style.width = '100%';
+  clearQuizButtons();
+  setVisible(refs.startQuizBtn, true);
+  showSummary();
+  showTab('summary');
+}
+
+function summaryTip () {
+  const avg = state.pauses.length
+    ? Math.round(state.pauses.reduce((a,b) => a + b, 0) / state.pauses.length) : 0;
+  if (state.mode === 'baseline') {
+    return state.quizScore >= 4 ? 'Nice work — try AI mode to compare your learning.'
+                                : 'Explore more planets, then try AI mode.';
+  }
+  if (state.questions === 0) return 'Ask Ms. Nova a question next time — she will point things out.';
+  if (state.quizScore <= 2) return 'Review the planets you missed, then retake the quiz.';
+  if (avg > 8) return 'Long pauses are fine — a quick question can help you start.';
+  return 'Great pace! Try a "why" question for a deeper explanation.';
+}
+function showSummary () {
+  const n1 = state.mode === 'ai' ? state.questions : Object.keys(state.explored).length;
+  const label = state.mode === 'ai' ? 'Questions asked' : 'Planets inspected';
+  setText(refs.sumLabels[0], label);
+  setText(refs.sumValues[0], String(n1));
+  setText(refs.sumLabels[1], 'Quiz score');
+  setText(refs.sumValues[1], state.quizScore + '/5');
+  setText(refs.sumLabels[2], 'Time');
+  setText(refs.sumValues[2], fmtTime(elapsed()));
+  setText(refs.summaryTip, summaryTip());
+  setText(refs.switchBtn, state.mode === 'ai' ? 'Switch to Baseline' : 'Switch to AI Teacher');
+  updateModelFooter();
+  setVisible(refs.summary, true);
+  setVisible(refs.factCard, false);
+  if (state.heldId) returnPlanet();
+}
+
+/* =====================================================================
+   14. SESSION CONTROL — reset, switch mode, new session
+   ===================================================================== */
+function clearDynamic () {
+  while (refs.stars.firstChild) refs.stars.removeChild(refs.stars.firstChild);
+  while (refs.planetsRoot.firstChild) refs.planetsRoot.removeChild(refs.planetsRoot.firstChild);
+  while (refs.orbitRings.firstChild) refs.orbitRings.removeChild(refs.orbitRings.firstChild);
+  clearQuizButtons();
+}
+function resetSession (mode, keepLog) {
+  state.epoch++;
+  setAnswering(false);
+  stopSpeaking();
+  stopVoiceCapture();
+  state.micListening = false;
+  if (dom.mic) dom.mic.textContent = 'Mic';
+  if (recognizer) { try { recognizer.abort(); } catch (e) {} recognizer = null; }
+  state.mode = mode;
+  state.engine = 'offline';
+  state.questions = 0; state.clicks = 0; state.explored = {};
+  state.quizIdx = 0; state.quizScore = 0; state.quizActive = false;
+  state.quizQuestions = []; state.previousQuizIds = []; state.quizAnswered = false;
+  state.orbitsPaused = false;
+  state.proactiveCount = 0; state.proactiveAsked = {};
+  state.pauses = []; state.lastQTime = 0; state.lastInteraction = performance.now();
+  state.conversation = []; state.asking = false;
+  state.heldId = null; state.baselineCardId = null;
+  state.challenge = null; state.challengeFails = 0; state.challengeLevel = 2;
+  state.gazeId = null; state.gazeStart = performance.now();
+  state.lastPrompt = performance.now(); state.lastGazeComment = performance.now();
+  if (!keepLog) log = [];
+  planetEls = {};
+  clearDynamic();
+  buildStars(); buildOrbits(); buildPlanets();
+  createStartQuizButton();
+  later(printWorldPositions, 300);
+  resetView();
+  nova.phase = 'idle'; nova.targetPos.set(-7, 0, 5);
+  if (refs.pauseBtn) refs.pauseBtn.textContent = 'Pause orbits';
+  setVisible(refs.summary, false);
+  setVisible(refs.factCard, false);
+  setVisible(refs.caption, false);
+  setVisible(refs.notice, false);
+  setVisible(refs.startQuizBtn, true);
+  setText(refs.quizFeedback, '');
+  if (refs.quizFeedback) refs.quizFeedback.classList.remove('wrong');
+  setText(refs.quizQuestion, 'Press Start Quiz to begin.');
+  setText(refs.quizStep, 'Question 0 of 5');
+  if (refs.quizProgressBar) refs.quizProgressBar.style.width = '0%';
+  setText(refs.engineStatus, state.mode === 'ai' && state.geminiKey ? 'Live Gemini' : 'Offline');
+  setMicStatus(insecureContext() ? insecureMessage() : 'Ready');
+  updateInsecureNotice();
+  updateModeUI();
+  updateModelFooter();
+  setVisible(refs.teacher, mode === 'ai');
+  setVisible(refs.xrPanel, false);
+  if (mode === 'ai') setTeacherState('idle');
+  showTab(mode === 'ai' ? 'ask' : 'planet');
+  state.sessionStart = performance.now();
+  state.started = true;
+  logEvent('session_start', 'Mode ' + mode);
+  if (mode === 'ai') {
+    if (!state.voiceSupported) {
+      state.srUnavailableNoticed = true;
+      showNotice('Speech recognition unavailable in this browser — use the ASK panel.', 9000);
+    }
+  } else {
+    showNotice('Baseline mode: inspect planets and take the quiz. No teacher or voice.', 6000);
+  }
+}
+function startSession (mode) {
+  if (!state.ready) return;
+  unlockAudio();                  // first user gesture: unlock speechSynthesis in Chrome
+  /* config.local.js wins; the start-screen field is only a fallback. */
+  state.geminiKey = String(window.GEMINI_KEY || '').trim() ||
+                    document.getElementById('keyInput').value.trim();
+  if (state.geminiKey) ensureGeminiModel().catch(() => {});
+  document.getElementById('preEntry').hidden = true;
+  document.getElementById('app').hidden = false;
+  resetSession(mode, false);
+  resizeScene();
+}
+function switchMode () {
+  const next = state.mode === 'ai' ? 'baseline' : 'ai';
+  logEvent('mode_switch', state.mode + ' -> ' + next);
+  resetSession(next, true);   // keep the study log so both conditions are visible
+}
+function newSession () {
+  downloadCSV();              // automatic CSV export BEFORE resetting
+  resetSession(state.mode, false);
+}
+
+/* =====================================================================
+   15. INPUT WIRING — controllers, gaze fallback, keyboard
+   ===================================================================== */
+function wireControllers () {
+  [refs.rightHand, refs.leftHand].forEach((hand, idx) => {
+    hand.addEventListener('controllerconnected', () => { state.controllerSeen = true; });
+    hand.addEventListener('controllerdisconnected', () => {});
+    /* Grip = push-to-talk; trigger is reserved for picking up planets. */
+    hand.addEventListener('gripdown', () => startVoiceCapture(idx === 0 ? 'controller-right' : 'controller-left'));
+    hand.addEventListener('gripup', stopVoiceCapture);
+    /* Thumbstick forward shows a teleport marker; trigger confirms. */
+    hand.addEventListener('axismove', e => {
+      const y = e.detail.axis[1];
+      const rc = hand.components.raycaster;
+      const floor = rc && rc.intersectedEls && rc.intersectedEls.find(el => el.classList.contains('teleport-floor'));
+      if (y < -0.7 && floor && rc.intersection && rc.intersection.point) {
+        state.teleportPoint = rc.intersection.point.clone();
+        refs.teleportMarker.object3D.position.set(
+          state.teleportPoint.x, 0.02, state.teleportPoint.z);
+        setVisible(refs.teleportMarker, true);
+      } else if (y > -0.25) {
+        state.teleportPoint = null;
+        setVisible(refs.teleportMarker, false);
+      }
+    });
+    hand.addEventListener('triggerup', () => {
+      if (state.teleportPoint) {
+        refs.rig.object3D.position.x = state.teleportPoint.x;
+        refs.rig.object3D.position.z = state.teleportPoint.z;
+        state.teleportPoint = null;
+        setVisible(refs.teleportMarker, false);
+      } else if (state.heldId && performance.now() - state.heldAt > 1400) {
+        returnPlanet();     // long hold then release returns the planet
+      }
+      if (state.heldId && isNearTeacher()) evaluateHandoff('near-teacher');
+    });
+  });
+  const scene = refs.scene;
+  scene.addEventListener('enter-vr', () => {
+    state.inVR = true;
+    setVisible(refs.xrPanel, state.mode === 'ai');  // HTML sidebar is invisible in VR
+    later(() => {
+      if (!state.inVR || state.controllerSeen || state.gazeCursor) return;
+      /* Gaze-fuse fallback for headsets with no tracked controllers. */
+      const g = document.createElement('a-entity');
+      g.setAttribute('position', '0 0 -0.05');
+      g.setAttribute('raycaster', 'objects:.clickable,.teleport-floor;far:6');
+      g.setAttribute('cursor', 'rayOrigin:entity;fuse:true;fuseTimeout:1200');
+      refs.camera.appendChild(g);
+      state.gazeCursor = g;
+      showNotice('No controllers detected — gaze cursor enabled. Look at an object to select it.', 7000);
+    }, 2200);
+  });
+  scene.addEventListener('exit-vr', () => {
+    state.inVR = false;
+    setVisible(refs.xrPanel, false);
+    if (state.gazeCursor) { state.gazeCursor.remove(); state.gazeCursor = null; }
+  });
+}
+function isNearTeacher () {
+  if (!state.heldId || state.mode !== 'ai') return false;
+  return worldPos(planetEls[state.heldId].root).distanceTo(worldPos(refs.teacher)) < 1.5;
+}
+function toggleHandsFree () {
+  state.handsFree = !state.handsFree;
+  showNotice(state.handsFree ? 'Hands-free listening on after each answer.' : 'Hands-free listening off.', 4000);
+  if (state.handsFree) startVoiceCapture('hands-free-toggle');
+  else stopVoiceCapture();
+}
+function toggleLanguage () {
+  if (state.mode !== 'ai') return;
+  state.lang = state.lang === 'en' ? 'hi' : 'en';
+  setText(refs.langBtn, 'Language: ' + state.lang.toUpperCase());
+  refreshVoices();
+  showNotice(state.lang === 'hi' ? 'Hindi selected. Speech recognition language = hi-IN.' : 'English selected.', 4500);
+}
+function focusTypedInput () {
+  if (state.mode !== 'ai') return;
+  showTab('ask');
+  dom.input.focus(); dom.input.select();
+  setMicStatus('Type a question, then press Enter');
+}
+function submitTyped () {
+  const text = dom.input.value.trim();
+  dom.input.value = '';
+  if (text) askQuestion(text, 'typed');
+}
+function bindKeyboard () {
+  dom.input = document.getElementById('typeInput');
+  dom.send = document.getElementById('sendBtn');
+  dom.mic = document.getElementById('micBtn');
+  dom.test = document.getElementById('testVoiceBtn');
+  dom.status = document.getElementById('voiceStatus');
+  dom.transcript = document.getElementById('liveTranscript');
+
+  document.getElementById('askForm').addEventListener('submit', e => {
+    e.preventDefault();
+    submitTyped();
+  });
+  dom.mic.addEventListener('click', toggleMic);
+  dom.test.addEventListener('click', () => speak('Hello, I am Ms. Nova'));
+  dom.input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); submitTyped(); }
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      stopSpeaking(); stopVoiceCapture();
+      state.micListening = false;
+      if (dom.mic) dom.mic.textContent = 'Mic';
+      setMicStatus('Ready');
+      return;
+    }
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.code === 'Space' && !e.repeat && state.mode === 'ai') {
+      e.preventDefault();
+      startVoiceCapture('spacebar');
+    }
+    if (e.key === 'Enter' && state.mode === 'ai' && tag !== 'BUTTON') {
+      e.preventDefault(); focusTypedInput();
+    }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') stopVoiceCapture(); });
+  updateInsecureNotice();
+  if (insecureContext()) setMicStatus(insecureMessage());
+}
+
+/* =====================================================================
+   16. FRAME LOOP — slow orbits, held planet, dwelling, idle timer
+   ===================================================================== */
+function onFrame (t, dt) {
+  if (!state.started || !refs.scene) return;
+  const sec = dt / 1000;
+
+  /* Concentric XZ orbits, paused while a planet is held or Ms. Nova points. */
+  const orbitMoving = !state.orbitsPaused && !state.reduced &&
+                      !state.heldId && nova.phase !== 'point';
+  PLANETS.forEach(p => {
+    const pe = planetEls[p.id];
+    if (!pe) return;
+    if (p.id !== 'sun' && orbitMoving) pe.angle += sec * pe.speed;
+    if (state.heldId !== p.id) {
+      if (p.id === 'sun') pe.root.object3D.position.copy(pe.base);
+      else pe.root.object3D.position.set(
+        Math.sin(pe.angle) * pe.orbitRadius,
+        pe.base.y,
+        Math.cos(pe.angle) * pe.orbitRadius
+      );
+      pe.root.setAttribute('scale', '1 1 1');
+    } else {
+      /* Detached: centre-right front at roughly 0.7 m diameter. */
+      const target = getCam().localToWorld(new THREE.Vector3(1.1, -0.25, -2.8));
+      pe.root.object3D.position.lerp(target, clamp(sec * 4, 0, 1));
+      const s = clamp(0.35 / pe.radius, 0.12, 1.6);
+      const cur = pe.root.object3D.scale.x;
+      const next = lerp(cur, s, clamp(sec * 3, 0, 1)).toFixed(3);
+      pe.root.setAttribute('scale', next + ' ' + next + ' ' + next);
+    }
+    if (pe.sphere.object3D && !state.reduced) pe.sphere.object3D.rotation.y += sec * 0.18;
+  });
+
+  /* The fact sheet is a sidebar panel now, so nothing follows the planet in 3D. */
+
+  updateTeacher(dt, t);
+
+  /* Pointing at her while holding a planet hands it over. */
+  if (state.mode === 'ai' && state.heldId && isNearTeacher()) evaluateHandoff('near-teacher');
+  const teacherHit = refs.teacher.querySelector('[data-teacher]');
+  if (state.heldId && teacherHit && refs.rightHand.components.raycaster &&
+      refs.rightHand.components.raycaster.intersectedEls.includes(teacherHit)) {
+    evaluateHandoff('pointed-at-teacher');
+  }
+
+  if (state.mode !== 'ai') return;
+
+  /* Dwell is logged for study data but no longer interrupts with a hint. */
+  const gaze = currentGazeId();
+  if (gaze !== state.gazeId) {
+    state.gazeId = gaze; state.gazeStart = t; state.gazeLogged = false;
+  } else if (gaze && t - state.gazeStart > 4000 && !state.gazeLogged) {
+    state.gazeLogged = true;
+    logEvent('planet_gaze_dwell', PLANET_BY_ID(gaze).name + ' for 4s');
+  }
+
+  /* One invitation after 45s of silence; max 2 per session, max 1 per planet. */
+  if (state.proactiveEnabled && state.proactiveCount < 2 &&
+      !state.speaking && !state.capturable && !state.asking && !state.quizActive &&
+      nova.phase !== 'point' &&
+      performance.now() - state.lastInteraction > 45000 &&
+      performance.now() - state.lastPrompt > 45000) {
+    const pool = PLANETS.filter(p => p.id !== 'sun' && !state.proactiveAsked[p.id]);
+    const fresh = pool.filter(p => !state.explored[p.id]);
+    const list = fresh.length ? fresh : pool;
+    if (list.length) {
+      doProactive('silence', list[Math.floor(Math.random() * list.length)]);
+      state.lastInteraction = performance.now();
+    }
+  }
+}
+
+function initApp () {
+  /* Components must exist before the scene element is inserted into the DOM. */
+  registerComponents();
+  nova.targetPos = new THREE.Vector3(-7, 0, 5);
+  document.getElementById('sceneHost').innerHTML = SCENE_HTML;
+  document.getElementById('scene').addEventListener('loaded', onSceneLoaded);
+  document.getElementById('btnAI').addEventListener('click', () => startSession('ai'));
+  document.getElementById('btnBase').addEventListener('click', () => startSession('baseline'));
+  bindKeyboard();
+  if (String(window.GEMINI_KEY || '').trim()) {
+    const keyField = document.getElementById('keyField');
+    if (keyField) keyField.hidden = true;
+  }
+  /* ListModels once at startup when config.local.js supplied a key. */
+  if (String(window.GEMINI_KEY || '').trim()) {
+    state.geminiKey = String(window.GEMINI_KEY).trim();
+    ensureGeminiModel().catch(() => {});
+  }
+  state.voiceSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if ('speechSynthesis' in window) {
+    refreshVoices();
+    /* Chrome often populates the voice list asynchronously. */
+    if (speechSynthesis.addEventListener) {
+      speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    }
+    setInterval(refreshVoices, 1500);
+  }
+}
+function bootstrap () {
+  if (window.__aframeStatus === 'failed') {
+    document.getElementById('loadStatus').textContent =
+      'Could not load A-Frame 1.5.0 from either CDN. Check the internet connection and reload over HTTPS.';
+    return;
+  }
+  if (window.__aframeStatus !== 'ready') {
+    document.addEventListener('aframe-loader', bootstrap, {once:true});
+    return;
+  }
+  initApp();
+}
+bootstrap();
+
+</script>
+</body>
+</html>
